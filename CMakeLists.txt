@@ -183,6 +183,13 @@ if(BASH_PROGRAM AND PYTHON_PROGRAM)
     add_test(NAME cling_guide_examples
         COMMAND ${PYTHON_PROGRAM} -I ${CMAKE_SOURCE_DIR}/docs/language-guide/examples/check.py check --cling $<TARGET_FILE:cling>)
 endif()
+# Debugging from VS Code: the real cppdbg debug adapter (OpenDebugAD7, from the C/C++ extension) is driven over the Debug Adapter Protocol with tools/vscode/launch.json.
+# Reported as SKIPPED (exit 77) when the extension, gdb or g++ is missing.
+if(PYTHON_PROGRAM)
+    add_test(NAME cling_vscode_dap
+        COMMAND ${PYTHON_PROGRAM} -I ${CMAKE_SOURCE_DIR}/tests/debug/vscode_dap_test.py --cling $<TARGET_FILE:cling>)
+    set_tests_properties(cling_vscode_dap PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 
 # Fact packs: the loader rejects everything it does not understand, and the shipped packs say what the old hand tables said
 add_executable(fact_table_test tests/facts/fact_table_test.cpp)

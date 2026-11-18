@@ -673,6 +673,23 @@ What to know:
 * **Optimisation moves lines.** Use `-O0`. The run-time checks themselves are unaffected by `-g`: an out-of-bounds index still prints its `.clg` line and aborts, and under gdb it stops at the `abort()` where `bt` shows the same line.
 * **Several files.** Give every file `-g`; each directive names its own file. Code from an included module is debugged in that module's `.clg`.
 
+### In VS Code
+
+VS Code needs no CeeLing extension for this; it needs two files and the Microsoft C/C++ extension (`ms-vscode.cpptools`) with gdb on the path. Copy `tools/vscode/tasks.json` and
+`tools/vscode/launch.json` to `.vscode/` in your project (in `tasks.json`, point `command` at your `cling` instead of `${workspaceFolder}/build/cling.exe`), and turn on
+**Debug: Allow Breakpoints Everywhere** (`"debug.allowBreakpointsEverywhere": true`), because VS Code only lets you set a breakpoint in a file whose language has registered for them and `.clg` has not.
+Then open a `.clg` file, click in the gutter to set a breakpoint, and press F5: the task runs `cling -g` and `g++ -g -O0`, and the debugger stops on your line. The launch file does what
+`cling.gdb` does (it skips `std::`, `__gnu_cxx::` and `cling::` when stepping) in `setupCommands`.
+
+What was checked: `tests/debug/vscode_dap_test.py` starts the real debug adapter that VS Code uses and drives it over the Debug Adapter Protocol with that `launch.json`, on `examples/account.clg`:
+a breakpoint on line 13 of the `.clg` is accepted and hit, **Step Into** lands in `Account::deposit` at line 7 of the `.clg` (not in `std::unique_ptr::operator->`), the caller frame is `main` at line 13, the
+parameter `amount` shows 50 in the variables panel, **Step Over** and **Step Out** move along `.clg` lines. Two negative controls make it fail: without the three `skip` lines Step Into stops inside
+`std::unique_ptr`, and without `-g` the breakpoint is never hit. What is **not** checked: how the editor draws it (the highlighted line, the panels), because the test does not drive VS Code's window.
+Tested with gdb 18.1 (MSYS2 mingw64) on Windows; Linux and macOS are not tried, and LLDB (CodeLLDB) has no equivalent of the `skip` lines here.
+
+Two things you will see: the call stack shows `cling::nn<...>` above `main` after a breakpoint on a line that dereferences an object (it is the null check, attributed to your line), and objects are
+shown as `std::unique_ptr<...>` / `std::shared_ptr<...>` with the object inside, as above.
+
 ## The trusted boundary, as a list
 
 Once C++ is involved, the promise of [chapter 1](01-why-ceeling.md) reads: *no dangling references and no use after move in the CeeLing code that was checked, excluding what trusted code does with what it is

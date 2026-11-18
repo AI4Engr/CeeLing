@@ -19,4 +19,5 @@ cd "$DIR"
 "$CLING" -g "$FILE" --cpp "$BASE.debug.cpp" > /dev/null
 "$CXX" -std=c++17 -pthread -g -O0 "$BASE.debug.cpp" -o "$BASE.debug.exe"
 echo "built $DIR/$BASE.debug.exe from $FILE; starting gdb (type 'step', 'next', 'bt', 'print x', 'continue', 'quit')"
-exec gdb -q -x "$REPO/tools/cling.gdb" -ex 'break main' -ex 'run' "$@" "./$BASE.debug.exe"
+GDBSCRIPT="$(cygpath -m "$REPO/tools/cling.gdb" 2> /dev/null || echo "$REPO/tools/cling.gdb")"   # a native Windows gdb cannot open /c/... paths
+exec gdb -q -x "$GDBSCRIPT" -ex 'break main' -ex 'run' "$@" "./$BASE.debug.exe"

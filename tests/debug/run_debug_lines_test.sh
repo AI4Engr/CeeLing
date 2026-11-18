@@ -45,8 +45,10 @@ grep -q '^#line 15 "acct.clg"$' dbg.cpp || fail "no directive for the else-if br
 echo "ok: the default output has no #line; -g marks the statements and the program behaves the same"
 
 if command -v gdb > /dev/null 2>&1; then
+    # a native Windows gdb (MSYS2 mingw64) does not understand /c/...: hand it a path it can open
+    GDBSCRIPT="$(cygpath -m "$HERE/../../tools/cling.gdb" 2> /dev/null || echo "$HERE/../../tools/cling.gdb")"
     cat > session.gdb <<EOF
-source $HERE/../../tools/cling.gdb
+source $GDBSCRIPT
 break acct.clg:12
 run
 step

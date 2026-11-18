@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug the open CeeLing file",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${fileDirname}/${fileBasenameNoExtension}.debug.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${fileDirname}",
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "preLaunchTask": "cling: build for the debugger",
+      "setupCommands": [
+        { "description": "show smart pointers, vectors and strings readably", "text": "-enable-pretty-printing", "ignoreFailures": true },
+        { "description": "step over the library code the generated C++ calls", "text": "-interpreter-exec console \"skip -rfu ^std::\"", "ignoreFailures": true },
+        { "description": "", "text": "-interpreter-exec console \"skip -rfu ^__gnu_cxx::\"", "ignoreFailures": true },
+        { "description": "", "text": "-interpreter-exec console \"skip -rfu ^cling::\"", "ignoreFailures": true }
+      ]
+    }
+  ]
+}

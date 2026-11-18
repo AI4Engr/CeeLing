@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "cling: generate C++ with line directives",
+      "type": "process",
+      "command": "${workspaceFolder}/build/cling.exe",
+      "args": ["-g", "${file}", "--cpp", "${fileDirname}/${fileBasenameNoExtension}.debug.cpp"],
+      "options": { "cwd": "${fileDirname}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "cling: compile for the debugger",
+      "type": "process",
+      "command": "g++",
+      "args": ["-std=c++17", "-pthread", "-g", "-O0", "${fileDirname}/${fileBasenameNoExtension}.debug.cpp", "-o", "${fileDirname}/${fileBasenameNoExtension}.debug.exe"],
+      "options": { "cwd": "${fileDirname}" },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "cling: build for the debugger",
+      "dependsOrder": "sequence",
+      "dependsOn": ["cling: generate C++ with line directives", "cling: compile for the debugger"],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
