@@ -120,8 +120,24 @@ void SmartPointerAnalyzer::scanContainerElementKindsInStatement(const Statement&
         const Identifier* arg = asIdentifier(call->arguments[0].get());
         // the container is a variable (`v.push_back(x)`) or a field reached through an object (`obj.items.push_back(x)`, keyed by the field's name)
         const MemberAccess* recvField = dynamic_cast<const MemberAccess*>(member->object.get());
-        if ((recvId == nullptr && recvField == nullptr) || arg == nullptr) return;
+        if (recvId == nullptr && recvField == nullptr) return;
         const std::string recvName = recvId != nullptr ? recvId->name : recvField->member;
+        // `dest.push_back(src[i])`: the element is now held by two containers (an object is never copied: both hold a handle to it), so both must
+        // hold SHARED handles. Without this the generated C++ copied a unique_ptr and did not compile. (A container of numbers or text says nothing: only a
+        // field whose declared element type is not an object of this program is left alone; a local's type is not tracked, and marking a container of
+        // numbers does no harm because no object is ever pushed into it.)
+        if (auto subArg = dynamic_cast<const SubscriptExpression*>(call->arguments[0].get())) {
+            std::string source;
+            if (auto sid = dynamic_cast<const Identifier*>(subArg->object.get())) source = sid->name;
+            else if (auto sfield = dynamic_cast<const MemberAccess*>(subArg->object.get())) source = sfield->member;
+            if (source.empty()) return;
+            auto declared = containerFieldTypes_.find(source);
+            if (declared != containerFieldTypes_.end() && !(isVectorType(declared->second) && classNames.count(vectorElementType(declared->second)) > 0)) return;
+            containerElementShared_[source] = true;
+            containerElementShared_[recvName] = true;
+            return;
+        }
+        if (arg == nullptr) return;
 
         // The argument's already-decided pointer kind, looked up by its symbol type (precise scope first, then the global fallback).
         auto typeIt = symbolTypesByScope.find(makeSymbolKey(scopeName, arg->name));

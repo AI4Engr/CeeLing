@@ -1,0 +1,70 @@
+//@ expect: accept
+//@ run: 2 5 3
+//@ reason: `kept.push_back(items[k]);` puts an element of one container into another: the object now has two holders, so both
+//@ reason: containers must hold SHARED handles. The elements were inferred unique_ptr (the only push into `items` was a parameter) and
+//@ reason: copying a unique_ptr does not compile: CeeLing accepted the program and g++ rejected the generated C++ (found by the Repertory
+//@ reason: spaces code, 2026-12-02; the filter-and-replace shape `kept = elements that stay; items = kept;` is everyday code). Only the
+//@ reason: forms `Item x = v[i];` and `v[i] = v[j];` were recognised before. Must be RUN: the filtered list has the right elements.
+
+class Item {
+public:
+    int n;
+    Item(int x) { n = x; }
+};
+
+class Box {
+public:
+    std::vector<Item> items;
+    Box() { }
+    void add(Item i) { items.push_back(i); }
+    // keep only the items with n >= limit: the filter-and-replace shape
+    int removeBelow(int limit) {
+        std::vector<Item> kept;
+        int k = 0;
+        while (k < items.size()) {
+            Item it = items[k];
+            if (it.n >= limit) {
+                kept.push_back(items[k]);
+            }
+            k = k + 1;
+        }
+        items = kept;
+        return items.size();
+    }
+    int sum() {
+        int total = 0;
+        int k = 0;
+        while (k < items.size()) {
+            Item it = items[k];
+            total = total + it.n;
+            k = k + 1;
+        }
+        return total;
+    }
+};
+
+// copies the elements of another object's container into a local one
+int copyCount(Box b) {
+    std::vector<Item> out;
+    int k = 0;
+    while (k < b.items.size()) {
+        out.push_back(b.items[k]);
+        k = k + 1;
+    }
+    return out.size();
+}
+
+int main() {
+    Box b = new Box();
+    b.add(new Item(1));
+    b.add(new Item(2));
+    b.add(new Item(3));
+    int left = b.removeBelow(2);
+    int total = b.sum();
+    Box c = new Box();
+    c.add(new Item(7));
+    c.add(new Item(8));
+    c.add(new Item(9));
+    std::cout << left << " " << total << " " << copyCount(c) << std::endl;
+    return 0;
+}
