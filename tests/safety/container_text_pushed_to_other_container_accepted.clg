@@ -1,0 +1,40 @@
+//@ expect: accept
+//@ run: 2 b c
+//@ reason: the companion of container_element_pushed_to_other_container_accepted: `rest.push_back(names[k]);` copies a STRING (a value) between
+//@ reason: containers, which has no handle to share. A first version of the object rule marked every container it saw this in, and the emitter
+//@ reason: then wrote `std::shared_ptr<string>` for a vector of text, which does not compile (found by Repertory's `SpaceSet.movePinned`,
+//@ reason: 2026-12-02). Only a container whose declared elements are objects of the program is marked; a local is told by its declared type.
+
+class Names {
+public:
+    std::vector<string> list;
+    Names() { }
+    void add(string s) { list.push_back(s); }
+    // everything except the first: copied into a local vector, then back
+    int dropFirst() {
+        std::vector<string> rest;
+        int k = 1;
+        while (k < list.size()) {
+            rest.push_back(list[k]);
+            k = k + 1;
+        }
+        std::vector<string> out;
+        int j = 0;
+        while (j < rest.size()) {
+            out.push_back(rest[j]);
+            j = j + 1;
+        }
+        list = out;
+        return list.size();
+    }
+};
+
+int main() {
+    Names n = new Names();
+    n.add("a");
+    n.add("b");
+    n.add("c");
+    int left = n.dropFirst();
+    std::cout << left << " " << n.list[0] << " " << n.list[1] << std::endl;
+    return 0;
+}

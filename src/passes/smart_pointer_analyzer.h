@@ -166,6 +166,7 @@ private:
     // set that has no entry in the body's own scope is a local of a type the symbol table does not record (string,
     // int, vector...), NOT the same-named class variable some other function happens to have.
     std::set<std::string> scanLocals_;
+    std::map<std::string, std::string> scanLocalTypes_;   // the declared type of each local and parameter of the body being scanned (see scanContainerElementKindsImpl)
 
     // Object parameters and the object return of a virtual / override method are always SHARED: the
     // base declaration and every override must have the identical C++ signature, but each class's

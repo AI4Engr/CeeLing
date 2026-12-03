@@ -40,6 +40,27 @@ void SmartPointerAnalyzer::scanContainerElementKinds(const Program& program) {
 }
 
 namespace {
+// The declared type of every local of `body` (a variable or a container), by name: what tells `std::vector<Item>` (objects) from `std::vector<string>`.
+void collectDeclaredTypes(const std::vector<StatementPtr>& body, std::map<std::string, std::string>& types) {
+    for (const auto& st : body) {
+        if (auto d = dynamic_cast<const VariableDeclaration*>(st.get())) {
+            types[d->identifier] = d->type;
+        } else if (auto c = dynamic_cast<const ContainerDeclaration*>(st.get())) {
+            types[c->identifier] = c->type;
+        } else if (auto i = dynamic_cast<const IfStatement*>(st.get())) {
+            collectDeclaredTypes(i->body, types);
+            collectDeclaredTypes(i->elseBody, types);
+        } else if (auto w = dynamic_cast<const WhileStatement*>(st.get())) {
+            collectDeclaredTypes(w->body, types);
+        } else if (auto f = dynamic_cast<const ForStatement*>(st.get())) {
+            collectDeclaredTypes(f->body, types);
+        } else if (auto t = dynamic_cast<const TryStatement*>(st.get())) {
+            collectDeclaredTypes(t->body, types);
+            collectDeclaredTypes(t->catchBody, types);
+        }
+    }
+}
+
 void collectDeclaredNames(const std::vector<StatementPtr>& body, std::set<std::string>& names) {
     for (const auto& st : body) {
         if (auto d = dynamic_cast<const VariableDeclaration*>(st.get())) {
@@ -79,8 +100,10 @@ void SmartPointerAnalyzer::scanContainerElementKindsImpl(const Program& program)
     auto scanBody = [this](const std::vector<StatementPtr>& body,
                            const std::vector<std::pair<std::string, std::string>>& params, const std::string& scope) {
         scanLocals_.clear();
+        scanLocalTypes_.clear();
         collectDeclaredNames(body, scanLocals_);
-        for (const auto& p : params) scanLocals_.insert(p.second);
+        collectDeclaredTypes(body, scanLocalTypes_);
+        for (const auto& p : params) { scanLocals_.insert(p.second); scanLocalTypes_[p.second] = p.first; }
         for (const auto& inner : body) scanContainerElementKindsInStatement(*inner, scope);
     };
     for (const auto& stmt : program.statements) {
@@ -99,6 +122,7 @@ void SmartPointerAnalyzer::scanContainerElementKindsImpl(const Program& program)
         }
     }
     scanLocals_.clear();
+    scanLocalTypes_.clear();
 }
 
 namespace {
@@ -124,15 +148,18 @@ void SmartPointerAnalyzer::scanContainerElementKindsInStatement(const Statement&
         const std::string recvName = recvId != nullptr ? recvId->name : recvField->member;
         // `dest.push_back(src[i])`: the element is now held by two containers (an object is never copied: both hold a handle to it), so both must
         // hold SHARED handles. Without this the generated C++ copied a unique_ptr and did not compile. (A container of numbers or text says nothing: only a
-        // field whose declared element type is not an object of this program is left alone; a local's type is not tracked, and marking a container of
-        // numbers does no harm because no object is ever pushed into it.)
+        // container whose element type is not an object of this program (numbers, text) or is not known is left alone.)
         if (auto subArg = dynamic_cast<const SubscriptExpression*>(call->arguments[0].get())) {
             std::string source;
             if (auto sid = dynamic_cast<const Identifier*>(subArg->object.get())) source = sid->name;
             else if (auto sfield = dynamic_cast<const MemberAccess*>(subArg->object.get())) source = sfield->member;
             if (source.empty()) return;
-            auto declared = containerFieldTypes_.find(source);
-            if (declared != containerFieldTypes_.end() && !(isVectorType(declared->second) && classNames.count(vectorElementType(declared->second)) > 0)) return;
+            // only a container of OBJECTS has handles to share: a local is told by its declared type, a field by its own; a container whose type is not known says nothing
+            const std::string* sourceType = nullptr;
+            auto local = scanLocalTypes_.find(source);
+            if (local != scanLocalTypes_.end()) sourceType = &local->second;
+            else { auto field = containerFieldTypes_.find(source); if (field != containerFieldTypes_.end()) sourceType = &field->second; }
+            if (sourceType == nullptr || !isVectorType(*sourceType) || classNames.count(vectorElementType(*sourceType)) == 0) return;
             containerElementShared_[source] = true;
             containerElementShared_[recvName] = true;
             return;
