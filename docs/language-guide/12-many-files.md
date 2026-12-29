@@ -332,6 +332,8 @@ public:
 10
 ```
 
+A field passed to a method of another file needs the method's parameter shared as well; that line reads `shared param Class::method.name`.
+
 Only members the file really reaches are written, so a field that merely shares a name with another class's is not demanded. Making one member shared can make another needed, so a driver repeats the rounds until
 the demands stop changing: Pronao's `scripts/pointer_demands.sh` compiles every module to write, merges, then compiles to read, a few rounds at most. Without either flag the output is byte for byte what it
 was before. `tests/separate/run_demands_test.sh` (a CTest test) checks all three: the pair fails without demands, fits with them, and a demand that names nothing changes nothing.

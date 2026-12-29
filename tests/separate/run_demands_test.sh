@@ -5,11 +5,12 @@
 #   1. without demands the library chooses unique_ptr and the user file does not compile with it  (the problem; if this step starts to compile, the test proves nothing)
 #   2. the user file writes what it needs (shared elements items); with that read by both files the pair compiles with g++ and the field is shared
 #   3. a demand can only make a member shared: demands that name nothing in the library change nothing
+#   4. the same for a parameter: a field passed to a method the other file declares
 set -uo pipefail
 CLING="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"     # (absolute: the scripts change directory)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-cp "$HERE"/demand_lib.clg "$HERE"/demand_use.clg "$W/"
+cp "$HERE"/demand_*.clg "$W/"
 cd "$W"
 quiet() { "$@" 2>&1 | grep -v Detected | grep -v 'generated successfully' || true; }
 fail() { echo "FAIL: $1"; exit 1; }
@@ -32,4 +33,12 @@ echo 'shared field Nothing.here' > none.demands
 echo 'shared elements nothing' >> none.demands
 gen --ptr-demands none.demands
 grep -q 'std::vector<std::unique_ptr<Item>> items' demand_lib.h || fail "step 3: a demand that names nothing changed the library"
+# 4. a field handed to a method of another file: the field AND the parameter must be shared
+for f in demand_param_lib.cpp demand_param_lib.h; do "$CLING" --cpp $f demand_param_lib.clg > /dev/null 2>&1 || fail "step 4: library did not transpile"; done
+grep -q 'void take(std::unique_ptr<Node> n)' demand_param_lib.h || fail "step 4: expected a unique parameter without demands"
+"$CLING" --ptr-demands-out param.demands --cpp demand_param_use.cpp demand_param_use.clg > /dev/null 2>&1 || fail "step 4: writing demands failed"
+grep -q '^shared field Holder.cur' param.demands && grep -qx 'shared param Printer::take.n' param.demands || fail "step 4: missing demands: $(cat param.demands)"
+for f in demand_param_lib.cpp demand_param_lib.h; do "$CLING" --ptr-demands param.demands --cpp $f demand_param_lib.clg > /dev/null 2>&1 || fail "step 4: library did not transpile with demands"; done
+g++ --std=c++17 demand_param_use.cpp demand_param_lib.cpp -o demand_param || fail "step 4: the pair does not compile with demands"
+[ "$(./demand_param | tr -d '\r')" = 21 ] || fail "step 4: wrong output"
 echo "ok: pointer demands make a separately compiled pair fit"

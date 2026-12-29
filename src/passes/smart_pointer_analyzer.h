@@ -54,7 +54,7 @@ public:
 
     // Pointer demands. Pointer kinds are chosen per file, but a file that includes a class may need a kind the
     // declaring file did not choose (see --ptr-demands in the guide). exportDemands writes what this file needs;
-    // setDemands reads them back. A demand can only make a member shared. Line forms: "shared field Class.name",
+    // setDemands reads them back. A demand can only make a member shared. Line forms: "shared field Class.name", "shared param Class::method.name",
     // "shared elements name", "shared return Class::method".
     void setDemands(const std::vector<std::string>& lines);
     std::vector<std::string> exportDemands(const Program& program) const;
@@ -177,6 +177,8 @@ private:
     std::set<std::string> demandedFields_;     // "Class.name"
     std::set<std::string> demandedElements_;   // container field name
     std::set<std::string> demandedReturns_;    // "Class::method"
+    std::set<std::string> demandedParams_;     // "Class::method.param", "Class::Class.param" or "function.param"
+    std::set<std::string> sharedParams_;       // the same spelling: parameters this file's own calls made shared (exportDemands)
     // The declared type of every container field, by field name: tells the scan that a container holds
     // objects even in a file that never pushes into it.
     std::map<std::string, std::string> containerFieldTypes_;
@@ -191,6 +193,14 @@ private:
     void promoteParamsInBody(const std::vector<StatementPtr>& body, const std::string& className,
                              const std::vector<std::pair<std::string, std::string>>& params,
                              const std::string& scope);
+
+    // A handle copied out of a field, an element or a shared variable (a call argument, `items[i] = x;`) makes both owners shared
+    // (smart_pointer_handles.cpp). True if anything changed: the promotions around it are then run again.
+    bool shareCopiedHandles(const Program& program);
+    // UNIQUE -> SHARED for one variable; false if it was not unique or has an explicit hint.
+    bool shareVariable(const std::string& key, const std::string& reason);
+    // A class of this program held through a smart pointer (not a struct or another value type).
+    bool isObjectClass(const std::string& type) const;
 
     // A call argument bound to a parameter promoted to SHARED becomes SHARED too. Its statement/expression
     // walk lives in the .cpp as local lambdas.

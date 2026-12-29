@@ -979,6 +979,15 @@ std::string AstEmitter::smartPointerType(const std::string& className,
     }
 }
 
+std::string AstEmitter::newElement(const NewExpression& neww, bool elementIsShared) {
+    std::string argText;
+    for (size_t i = 0; i < neww.arguments.size(); ++i) {
+        if (i > 0) argText += ", ";
+        argText += emitExpression(neww.arguments[i].get());
+    }
+    return elementIsShared ? sharedConstruct(neww.className, argText) : "std::make_unique<" + neww.className + ">(" + argText + ")";
+}
+
 std::string AstEmitter::factoryFor(const std::string& className, const std::string& varName,
                                    const std::vector<ExpressionPtr>& args,
                                    const std::string& declaredType) {

@@ -1,0 +1,32 @@
+//@ expect: accept
+//@ run: 6 9
+//@ reason: `sum(n.left)`: the most ordinary recursive walk passes object fields as arguments, including empty ones. It did not compile in g++ (2026-12-29).
+//@ reason: `keep(t.left)` copies the parameter into a local and writes through it: the tree sees the write.
+//ceeling 0.1
+#include <iostream>
+class Tree {
+public:
+    int k;
+    Tree left;
+    Tree right;
+    Tree(int a) { k = a; }
+};
+int sum(Tree n) {
+    if (n == nullptr) {
+        return 0;
+    }
+    return n.k + sum(n.left) + sum(n.right);
+}
+void keep(Tree n) {
+    Tree x = n;
+    x.k = 9;
+}
+int main() {
+    Tree t = new Tree(1);
+    t.left = new Tree(2);
+    t.right = new Tree(3);
+    std::cout << sum(t) << " ";
+    keep(t.left);
+    std::cout << t.left.k << std::endl;
+    return 0;
+}

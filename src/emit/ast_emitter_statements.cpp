@@ -70,8 +70,20 @@ std::string AstEmitter::selectAssignmentRhs(const AssignmentStatement* assign, c
         return emitAsString(assign->expression.get());
     }
     if (subscriptTarget) {
-        // `m[key] = value;` (map insert-or-update): the value is a primitive, copied.
-        rhs = emitExpression(assign->expression.get());
+        auto target = static_cast<const SubscriptExpression*>(assign->target.get());
+        const std::string elementClass = exprObjectClass(target);
+        auto neww = dynamic_cast<const NewExpression*>(assign->expression.get());
+        if (!elementClass.empty() && !isValueType(elementClass) && neww != nullptr) {
+            std::string container;
+            if (auto id = dynamic_cast<const Identifier*>(target->object.get())) container = id->name;
+            else if (auto member = dynamic_cast<const MemberAccess*>(target->object.get())) container = member->member;
+            rhs = newElement(*neww, analyzer_.containerElementIsShared(container));
+        } else if (!elementClass.empty() && dynamic_cast<const ThisExpression*>(assign->expression.get()) != nullptr) {
+            rhs = emitMovedArg(assign->expression.get());
+        } else {
+            // `m[key] = value;` (map insert-or-update) copies a primitive; an object handle is copied, and the elements are shared (shareCopiedHandles).
+            rhs = emitExpression(assign->expression.get());
+        }
     } else if (!memberTarget && kindOf(assign->variable) == VarKind::Reference) {
         // `obs = b;` rebinds the observer and does not move `b`.
         rhs = rhsIsNullptr ? "nullptr" : observerAddress(assign->expression.get());

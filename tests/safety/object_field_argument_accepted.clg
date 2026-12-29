@@ -1,0 +1,52 @@
+//@ expect: accept
+//@ run: 1 1 1 1 2 6 6
+//@ reason: `show(h.cur)`: an object FIELD passed as an argument. The field keeps its object and the callee holds it for the call, so both are owners and
+//@ reason: the field must be SHARED. It was inferred unique_ptr and the generated C++ did not compile (found 2026-12-29). Covered: a free function, a method of
+//@ reason: another object, a method of the same class (a bare field and `this.cur`), a constructor argument, and a constructor that stores the handle. Must be
+//@ reason: RUN: the last two numbers show that both holders see one object.
+//ceeling 0.1
+#include <iostream>
+class Node {
+public:
+    int k;
+    Node(int a) { k = a; }
+};
+class Holder {
+public:
+    Node cur;
+    Holder() { cur = new Node(1); }
+    void look(Node n) { std::cout << n.k << " "; }
+    void go() {
+        look(cur);
+        look(this.cur);
+    }
+};
+class Printer {
+public:
+    Printer() { }
+    void show(Node n) { std::cout << n.k << " "; }
+};
+class Peek {
+public:
+    int got;
+    Peek(Node n) { got = n.k; }
+};
+class Wrap {
+public:
+    Node in;
+    Wrap(Node n) { in = n; }
+};
+void show(Node n) { std::cout << n.k << " "; }
+int main() {
+    Holder h = new Holder();
+    show(h.cur);
+    Printer p = new Printer();
+    p.show(h.cur);
+    h.go();
+    Peek q = new Peek(h.cur);
+    std::cout << q.got + h.cur.k << " ";
+    Wrap w = new Wrap(h.cur);
+    w.in.k = 6;
+    std::cout << w.in.k << " " << h.cur.k << std::endl;
+    return 0;
+}

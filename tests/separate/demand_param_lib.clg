@@ -1,0 +1,20 @@
+//ceeling 0.1
+class Node {
+public:
+    int k;
+    Node(int a) { k = a; }
+};
+class Holder {
+public:
+    Node cur;
+    Holder() { cur = new Node(1); }
+};
+class Printer {
+public:
+    int seen;
+    Printer() { seen = 0; }
+    void take(Node n) {
+        n = new Node(n.k + 1);
+        seen = n.k;
+    }
+};

@@ -1,0 +1,52 @@
+//@ expect: accept
+//@ run: 9 10 10 6 7 12 12 4
+//@ reason: `items[i] = new Item(...)` and `items[i] = local` on a vector of objects. The first was emitted as make_shared into a unique_ptr element and the second
+//@ reason: copied a unique_ptr: g++ rejected both (found 2026-11-17). A `new` now takes the kind the elements have; an existing handle stays usable after the store
+//@ reason: (as with a field store), so the elements and the handle are shared. Also: a field container, a store from a field, a call result. Must be RUN.
+//ceeling 0.1
+#include <iostream>
+class Item {
+public:
+    int v;
+    Item(int x) { v = x; }
+};
+class Bag {
+public:
+    std::vector<Item> t;
+    Item last;
+    Bag() {
+        t.push_back(new Item(1));
+        last = new Item(2);
+    }
+    void fresh(int i) {
+        t[i] = new Item(5);
+        this.t[i] = new Item(6);
+    }
+    void put(int i, Item x) { t[i] = x; }
+    void putLast(int i) { t[i] = last; }
+};
+Item make(int n) { return new Item(n); }
+int main() {
+    std::vector<Item> only;
+    only.push_back(new Item(1));
+    only[0] = new Item(9);
+    std::cout << only[0].v << " ";
+    std::vector<Item> items;
+    items.push_back(new Item(1));
+    Item f = new Item(3);
+    items[0] = f;
+    f.v = 10;
+    std::cout << items[0].v << " " << f.v << " ";
+    Bag b = new Bag();
+    b.fresh(0);
+    std::cout << b.t[0].v << " ";
+    Item q = new Item(7);
+    b.put(0, q);
+    std::cout << b.t[0].v << " ";
+    b.putLast(0);
+    b.last.v = 12;
+    std::cout << b.t[0].v << " " << b.last.v << " ";
+    items[0] = make(4);
+    std::cout << items[0].v << std::endl;
+    return 0;
+}

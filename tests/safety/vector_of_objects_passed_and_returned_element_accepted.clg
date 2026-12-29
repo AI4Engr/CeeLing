@@ -1,0 +1,41 @@
+//@ expect: accept
+//@ run: 4 8 5 8
+//@ reason: A vector of objects given to a parameter or stored into a field is one C++ type on both sides, so both names need the same element kind; and an element
+//@ reason: returned by a function (`return items[i];`) has two owners. Each mismatch was accepted and then rejected by g++. Must be RUN.
+//ceeling 0.1
+#include <iostream>
+class Item {
+public:
+    int v;
+    Item(int x) { v = x; }
+};
+class Bag {
+public:
+    std::vector<Item> all;
+    Bag(std::vector<Item> src) { all = src; }
+    Item at(int i) { return all[i]; }
+};
+void put(std::vector<Item> q, Item x) {
+    q[0] = x;
+    std::cout << q[0].v << " ";
+}
+Item first(std::vector<Item> r) { return r[0]; }
+int main() {
+    std::vector<Item> z;
+    z.push_back(new Item(1));
+    Item a = new Item(4);
+    std::vector<Item> y;
+    y.push_back(new Item(6));
+    Bag b = new Bag(y);
+    put(z, a);
+    b.all[0] = a;
+    a.v = 8;
+    std::cout << b.all[0].v << " ";
+    Item c = b.at(0);
+    c.v = 5;
+    std::cout << a.v << " ";
+    std::vector<Item> w;
+    w.push_back(new Item(8));
+    std::cout << first(w).v << std::endl;
+    return 0;
+}

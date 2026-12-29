@@ -24,6 +24,7 @@ void SmartPointerAnalyzer::setDemands(const std::vector<std::string>& lines) {
         if (what == "field") demandedFields_.insert(name);
         else if (what == "elements") demandedElements_.insert(name);
         else if (what == "return") demandedReturns_.insert(name);
+        else if (what == "param") demandedParams_.insert(name);
     }
 }
 
@@ -38,7 +39,14 @@ std::vector<std::string> SmartPointerAnalyzer::exportDemands(const Program& prog
             if (auto member = dynamic_cast<MemberAccess*>(&node)) reached.insert(member->member);
         });
     }
+    auto demandParams = [&](const std::string& scope, const std::vector<std::pair<std::string, std::string>>& params) {
+        for (const auto& param : params) {
+            const std::string name = scope + "." + param.second;
+            if (sharedParams_.count(name) > 0) out.insert("shared param " + name);
+        }
+    };
     for (const auto& stmt : program.statements) {
+        if (auto fn = dynamic_cast<const FunctionDeclaration*>(stmt.get()); fn != nullptr && fn->isExternalDeclaration) demandParams(fn->name, fn->parameters);
         auto cls = dynamic_cast<const ClassDeclaration*>(stmt.get());
         if (cls == nullptr || !cls->isExternalDeclaration) continue;       // only the classes of OTHER files: this file's own are its own business
         for (const auto& member : cls->members) {
@@ -59,8 +67,11 @@ std::vector<std::string> SmartPointerAnalyzer::exportDemands(const Program& prog
                 if (isVectorType(container->type) && classNames.count(vectorElementType(container->type)) > 0 && containerElementIsShared(container->identifier)) {
                     out.insert("shared elements " + container->identifier);
                 }
+            } else if (auto ctor = dynamic_cast<const ConstructorDeclaration*>(member.get())) {
+                demandParams(cls->name + "::" + ctor->name, ctor->parameters);
             } else if (auto method = dynamic_cast<const MethodDeclaration*>(member.get())) {
                 if (reached.count(method->name) == 0) continue;
+                demandParams(cls->name + "::" + method->name, method->parameters);
                 if (method->specializationArg.empty() && classNames.count(method->returnType) > 0 &&
                     getMethodReturnPointerType(cls->name, method->name) == PointerType::SHARED) {
                     out.insert("shared return " + cls->name + "::" + method->name);
@@ -91,6 +102,7 @@ void SmartPointerAnalyzer::analyzeProgram(const Program& program, const std::str
     for (const std::string& field : demandedFields_) explicitHints[field] = PointerType::SHARED;
 
     containerElementShared_.clear();
+    sharedParams_.clear();
     classMembersByClass_.clear();
     methodReturnKinds_.clear();
     for (const std::string& method : demandedReturns_) methodReturnKinds_[method] = PointerType::SHARED;
@@ -122,16 +134,22 @@ void SmartPointerAnalyzer::analyzeProgram(const Program& program, const std::str
     secondPassDeterminePointerTypes();
     // `b = a;` followed by another use of `a` means two live handles to one object (shared_ptr). Without this the assignment moves `a` and later uses are rejected.
     forceVirtualSignaturesShared(program);
-    promoteAliasedLocals(program);
+    for (auto& [key, ref] : variableReferences) {
+        if (demandedParams_.count(ref.containingScope + "." + ref.variableName) > 0) shareVariable(key, "a file that includes this one passes a handle it keeps");
+    }
+    // Each step only turns unique into shared, so the loop ends. One round is enough unless a handle is copied out of a field or an element.
+    do {
+        promoteAliasedLocals(program);
 
-    // Needs the pointer kind each pushed variable already got from the two-pass decision.
-    scanContainerElementKinds(program);
+        // Needs the pointer kind each pushed variable already got from the two-pass decision.
+        scanContainerElementKinds(program);
 
-    // Parameter-storage promotion needs a field's decided kind; call-site propagation runs after it and needs the parameters it promoted (guide chapter 4).
-    promoteParamsStoredInSharedFields(program);
-    promoteSharedCallArguments(program);
-    // Runs last: needs every local's final pointer kind, including what promoteSharedCallArguments just changed.
-    promoteReturnsOfSharedLocals(program);
+        // Parameter-storage promotion needs a field's decided kind; call-site propagation runs after it and needs the parameters it promoted (guide chapter 4).
+        promoteParamsStoredInSharedFields(program);
+        promoteSharedCallArguments(program);
+        // Runs after them: needs every local's pointer kind, including what promoteSharedCallArguments just changed.
+        promoteReturnsOfSharedLocals(program);
+    } while (shareCopiedHandles(program));
     // Needs every class method's final alias-return classification to classify a free function that calls one.
     inferAliasReturningFreeFunctions(program);
 }

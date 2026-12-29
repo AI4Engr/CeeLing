@@ -217,6 +217,8 @@ private:
     std::string debugPath_;
     // `std::make_shared<T>(args)`, or its pooled form when --pool-shared is on.
     std::string sharedConstruct(const std::string& cls, const std::string& args) const;
+    // `new T(...)` stored into a vector: a handle of the kind the container holds.
+    std::string newElement(const NewExpression& neww, bool elementIsShared);
     // `obj` is about to be dereferenced with `->`: wrap its text in cling::nn(...) when null checks
     // are on. `this` and an already-wrapped weak read need nothing.
     std::string checkedDeref(const Expression* obj, const std::string& text, int line) const;

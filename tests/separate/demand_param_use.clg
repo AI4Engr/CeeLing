@@ -1,0 +1,10 @@
+//ceeling 0.1
+#include <iostream>
+#include "demand_param_lib.clh"
+int main() {
+    Holder h = new Holder();
+    Printer p = new Printer();
+    p.take(h.cur);
+    std::cout << p.seen << h.cur.k << std::endl;
+    return 0;
+}

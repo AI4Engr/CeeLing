@@ -473,6 +473,58 @@ public:
 
 `Cmd c = items[i];` leaves the element in the vector, so the vector's elements are shared. That changes the *type of the vector* (`vector<shared_ptr<Cmd>>`), which is the next section.
 
+### A field passed as an argument, a value stored into an element
+
+A field passed to a function stays in the object and is held by the callee for the length of the call: two owners. An existing object stored with `items[i] = x;` stays usable through
+`x`: two owners again.
+
+<!-- example: 04_field_as_argument.clg -->
+```cpp
+class Node {
+public:
+    int k;
+    Node(int a) { k = a; }
+};
+
+class Holder {
+public:
+    Node cur;
+    std::vector<Node> old;
+    Holder() { cur = new Node(1); }
+    void show(Node n) {
+        cur = new Node(2);         // replaces the very field that was passed
+        std::cout << n.k << " ";
+    }
+};
+
+int main() {
+    Holder h = new Holder();
+    h.show(h.cur);
+    h.old.push_back(new Node(5));
+    h.old[0] = h.cur;              // the element and the field hold one object
+    h.cur.k = 7;
+    std::cout << h.old[0].k << std::endl;
+    return 0;
+}
+```
+<!-- output: 04_field_as_argument.clg -->
+```
+1 7
+```
+<!-- generated: 04_field_as_argument.clg "class Holder {" -->
+```cpp
+class Holder {
+public:
+    std::shared_ptr<Node> cur;
+    std::vector<std::shared_ptr<Node>> old;
+    Holder();
+    void show(std::shared_ptr<Node> n);
+};
+```
+
+`show` prints the old value: its parameter keeps the first `Node` alive although the field already holds another one. The price is one reference count per call. `items[i] = new T(...);` on its own
+adds no owner, so the elements can stay `unique_ptr`.
+
 ## Containers: one element kind for the whole program
 
 `std::vector<std::unique_ptr<T>>` and `std::vector<std::shared_ptr<T>>` are different C++ types, so a vector's element kind cannot vary from one `push_back` to another. The compiler

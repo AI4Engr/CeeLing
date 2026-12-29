@@ -1,0 +1,40 @@
+//@ expect: accept
+//@ run: 1 2 1 3 8 3
+//@ reason: The callee replaces the very field it was handed. The argument is a second owner, so the old object lives until the call returns: the callee must print
+//@ reason: the OLD value (1), not read freed memory and not see the new one. The third call assigns its own parameter, which must not change the field, and hands
+//@ reason: it to another function first. Must be RUN.
+//ceeling 0.1
+#include <iostream>
+class Node {
+public:
+    int k;
+    Node(int a) { k = a; }
+};
+class Holder {
+public:
+    Node cur;
+    Holder() { cur = new Node(1); }
+    void replace(int v) { cur = new Node(v); }
+    void show(Node n) {
+        replace(2);
+        std::cout << n.k << " ";
+    }
+};
+void swapIt(Holder h, Node n) {
+    h.cur = new Node(3);
+    std::cout << n.k - 1 << " " << h.cur.k << " ";
+}
+void inner(Node n) {
+    n = new Node(8);
+    std::cout << n.k << " ";
+}
+void outer(Node n) { inner(n); }
+int main() {
+    Holder h = new Holder();
+    h.show(h.cur);
+    std::cout << h.cur.k << " ";
+    swapIt(h, h.cur);
+    outer(h.cur);
+    std::cout << h.cur.k << std::endl;
+    return 0;
+}

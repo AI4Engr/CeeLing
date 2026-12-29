@@ -207,14 +207,7 @@ std::string AstEmitter::emitExpression(const Expression* expr) {
                 // (copies) only when the element kind is shared and the argument is already a shared_ptr; otherwise it moves, wrapped in
                 // a shared_ptr when the element kind is shared.
                 if (auto neww = dynamic_cast<const NewExpression*>(call->arguments[i].get())) {
-                    // A bare `new T(...)`: use the container's element pointer kind.
-                    std::string argText;
-                    for (size_t j = 0; j < neww->arguments.size(); ++j) {
-                        if (j > 0) argText += ", ";
-                        argText += emitExpression(neww->arguments[j].get());
-                    }
-                    s += elementIsShared ? sharedConstruct(neww->className, argText)
-                                         : "std::make_unique<" + neww->className + ">(" + argText + ")";
+                    s += newElement(*neww, elementIsShared);
                     continue;
                 }
                 auto argId = dynamic_cast<const Identifier*>(call->arguments[i].get());
