@@ -18,12 +18,32 @@
 namespace cling {
 
 void SmartPointerAnalyzer::forceVirtualSignaturesShared(const Program& program) {
+    // `override` is optional: a method is also virtual when a base declares it so. Missing one would give it a different C++ signature, which hides the base's
+    // method instead of overriding it, with no error.
+    std::map<std::string, std::string> baseOf;
+    std::set<std::string> declaredVirtual;               // "Class::method"
+    for (const auto& stmt : program.statements) {
+        auto cls = dynamic_cast<const ClassDeclaration*>(stmt.get());
+        if (cls == nullptr) continue;
+        baseOf[cls->name] = cls->baseClass;
+        for (const auto& member : cls->members) {
+            auto method = dynamic_cast<const MethodDeclaration*>(member.get());
+            if (method != nullptr && (method->isVirtual || method->isOverride)) declaredVirtual.insert(cls->name + "::" + method->name);
+        }
+    }
+    auto isVirtual = [&](std::string cls, const std::string& method) {
+        for (auto it = baseOf.find(cls); it != baseOf.end(); it = baseOf.find(cls)) {
+            if (declaredVirtual.count(cls + "::" + method) > 0) return true;
+            cls = it->second;
+        }
+        return false;
+    };
     for (const auto& stmt : program.statements) {
         auto cls = dynamic_cast<const ClassDeclaration*>(stmt.get());
         if (cls == nullptr) continue;
         for (const auto& member : cls->members) {
             auto method = dynamic_cast<const MethodDeclaration*>(member.get());
-            if (method == nullptr || !(method->isVirtual || method->isOverride)) continue;
+            if (method == nullptr || !isVirtual(cls->name, method->name)) continue;
             const std::string scope = cls->name + "::" + method->name;
             for (const auto& [ptype, pname] : method->parameters) {
                 if (classNames.count(ptype) == 0) continue;

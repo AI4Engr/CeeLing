@@ -1,0 +1,38 @@
+//@ expect: accept
+//@ run: 23
+//@ reason: `W::see` overrides `V::see` without the word `override`. Its parameter was inferred on its own (unique_ptr, the base has shared_ptr), so the generated
+//@ reason: C++ HID the base method instead of overriding it: the program compiled and printed the base answer (12). Must be RUN.
+//ceeling 0.1
+#include <iostream>
+class Node {
+public:
+    int k;
+    Node(int a) { k = a; }
+};
+class Holder {
+public:
+    Node cur;
+    Holder() { cur = new Node(1); }
+};
+class V {
+public:
+    V() { }
+    virtual void see(Node n) { std::cout << n.k; }
+};
+class M : public V {
+public:
+    M() { }
+};
+class W : public M {
+public:
+    W() { }
+    void see(Node n) { std::cout << n.k + 1; }
+};
+int main() {
+    V v = new W();
+    Holder h = new Holder();
+    v.see(h.cur);
+    v.see(new Node(2));
+    std::cout << std::endl;
+    return 0;
+}
