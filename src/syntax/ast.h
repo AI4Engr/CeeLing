@@ -32,6 +32,9 @@ public:
 
 using ExpressionPtr = std::unique_ptr<Expression>;
 
+// Who may use a class member; ordered from most to least accessible.
+enum class Access { Public, Protected, Private };
+
 class Statement : public ASTNode {
 public:
     virtual ~Statement() = default;
@@ -44,6 +47,9 @@ public:
     // The source file this top-level statement was parsed from. Gives synthesized names
     // (closure classes) a stem that is the same whichever file is compiled.
     std::string originFile;
+
+    // For a member of a class (field, method, constructor): the label it stands under. See checkAccess.
+    Access access = Access::Public;
 };
 
 using StatementPtr = std::unique_ptr<Statement>;
@@ -562,6 +568,9 @@ public:
     // True for the class closure_desugar synthesizes for a `spawn(closure ...)` job.
     // Its object captures are moved in as unique owners (see DanglingChecker::checkSpawnCall).
     bool isSpawnJob = false;
+    // For the class of a closure written inside a method: that method's class. The emitter makes the closure a friend of it, so its body can use the
+    // class's private members, as a C++ lambda could.
+    std::string closureOfClass;
 
     ClassDeclaration(const std::string& className, std::vector<StatementPtr> classMembers)
         : name(className), members(std::move(classMembers)) {}

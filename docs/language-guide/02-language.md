@@ -808,7 +808,7 @@ compile, so no program with them runs, but the message is g++'s. `auto` is refus
 
 ## Classes
 
-A class has fields, constructors and methods, in any order, after a single `public:`. There is no `private:` or `protected:` (a syntax error), so every member is public; there is no field
+A class has fields, constructors and methods, in any order, under the labels `public:`, `private:` and `protected:` ([below](#who-may-use-a-member)). There is no field
 initialiser (`int x = 5;`); there are no static members. A class with no constructor gets C++'s implicit one.
 
 <!-- example: 02_class_basics.clg -->
@@ -928,6 +928,67 @@ int main() {
 ```
 7
 ```
+
+### Who may use a member
+
+A label applies to every member after it, until the next label; labels may repeat and come in any order. The rules are C++'s: a `private` member is for the methods of its own class (on any object of
+that class), a `protected` one also for derived classes, through their own objects. **Members before the first label are private in a `class` and public in a `struct`.**
+
+<!-- example: 02_access.clg -->
+```cpp
+class Account {
+private:
+    int balance;
+    void check(int amount) {
+        if (amount > balance) {
+            throw "not enough money";
+        }
+    }
+public:
+    Account(int start) { balance = start; }
+    void withdraw(int amount) {
+        check(amount);
+        balance = balance - amount;
+    }
+    int left() { return balance; }
+};
+
+int main() {
+    Account a = new Account(100);
+    a.withdraw(60);
+    std::cout << a.left() << std::endl;
+    return 0;
+}
+```
+<!-- output: 02_access.clg -->
+```
+40
+```
+
+<!-- example: 02_access_rejected.clg -->
+```cpp
+class Account {
+    int balance;
+public:
+    Account(int start) { balance = start; }
+};
+
+int main() {
+    Account a = new Account(100);
+    a.balance = 5;
+    return 0;
+}
+```
+<!-- error: 02_access_rejected.clg -->
+```
+error[semantic/access]: `Account::balance` is private and cannot be used from outside the class
+  --> 02_access_rejected.clg:9:5
+  help: only methods of `Account` can use it: call a public method, or move the member below a `public:` label. Members before the first label of a `class` are private
+```
+
+The labels are written to the generated C++, so C++ code that uses the class is held to them too. A closure written inside a method has the access of that class (except when the class is inside a
+namespace). A constructor may be `protected` (the class is then only a base) but not `private`, and an operator must be public. `private` protects a class's own rules; it plays no part in memory safety,
+which is checked the same way for every member.
 
 ## Constructors: what order fields are set in
 
@@ -2594,8 +2655,8 @@ Error: Syntax error at line 3, column 18, node type 'ERROR', near: d. Suggestion
 ```
 
 **Also tried, all rejected** (as syntax errors unless noted): block comments `/* */`; `and` / `or`; hexadecimal literals (`0xFF`) and the float suffix (`1.5f`); `const` on a variable; arrays
-(`int a[5]`); `do ... while`; `goto`; `^`; a forward declaration of a free function (`int f(int);`); `using` and `typedef` (reported as a file-scope statement); `#define`; `private:` and
-`protected:`; pure virtual (`= 0`); `friend`; a lambda `[](int x) { ... }` (closures are [chapter 9](09-closures.md)); initialiser lists; `main` with parameters or `void main()` (g++ rejects
+(`int a[5]`); `do ... while`; `goto`; `^`; a forward declaration of a free function (`int f(int);`); `using` and `typedef` (reported as a file-scope statement); `#define`; pure
+virtual (`= 0`); `friend`; a lambda `[](int x) { ... }` (closures are [chapter 9](09-closures.md)); initialiser lists; `main` with parameters or `void main()` (g++ rejects
 the latter); `static_cast`, `dynamic_cast` and `sizeof` (rejected as unknown calls).
 
 **Accepted, though you might expect otherwise.** Overloading (constructors, methods, free functions) works. A call on the result of one of your own calls works. `->` works. `auto` works for
@@ -2610,6 +2671,7 @@ numbers. `true` and `false` are `bool` values.
 | `delete`, a virtual destructor, a long-list destructor | none to write; the compiler writes the right ones |
 | `std::move` | none; moves are inserted and tracked |
 | is `p` null? | an empty handle aborts at the line on dereference |
+| `private:`, `protected:`, `public:` | the same rules, reported with the `.clg` line; a private constructor is refused |
 | `==` on pointers or on values | handles compare by identity |
 | `&` in a range-for | the element type decides: object handle, or copy for numbers and structs |
 | forward declarations, initialiser lists in the right order | not needed / order kept |

@@ -1,0 +1,12 @@
+//@ expect: reject
+//@ reason: a private constructor could not be called by make_unique / make_shared; refused at the declaration.
+//ceeling 0.1
+class A {
+    A() { }
+public:
+    int s;
+};
+int main() {
+    A a = new A();
+    return 0;
+}

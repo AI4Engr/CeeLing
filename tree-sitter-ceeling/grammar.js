@@ -391,11 +391,12 @@ module.exports = grammar({
       $.identifier,
       optional(seq(':', 'public', $.identifier)),
       '{',
-      'public',
-      ':',
+      // Access labels may appear anywhere and any number of times, as in C++. Members before the first one are
+      // private in a `class` and public in a `struct` (ASTBuilder::buildClassDeclaration).
       // Members, methods and constructors may appear in any order (a constructor is
       // no longer required to be last), matching ordinary C++ class bodies.
       repeat(choice(
+        $.access_specifier,
         $.member_variable_declaration,
         $.method_declaration,
         $.constructor_declaration
@@ -403,6 +404,8 @@ module.exports = grammar({
       '}',
       optional(';')
     ),
+
+    access_specifier: $ => seq(choice('public', 'private', 'protected'), ':'),
 
     member_variable_declaration: $ => seq(
       $.type,

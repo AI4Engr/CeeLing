@@ -1,5 +1,6 @@
 #include "syntax/ast.h"
 #include "emit/cpp_generator.h"
+#include "passes/access_checker.h"
 #include "passes/dangling_checker.h"
 #include "passes/escape_hatch_checker.h"
 #include "passes/pairing_checker.h"
@@ -326,6 +327,16 @@ int main(int argc, char* argv[]) {
         // `decodeX(item)` for a struct X: generate the decoder (struct_json.h) so the checkers below see ordinary code
         desugarStructJson(*program);
         checkChannels(*program);      // Channel<T>: the element must be a plain value, and nothing may hide a Channel in another type
+        // private / protected; before closures are rewritten, because a closure has the access of the class it is written in
+        if (std::vector<AccessError> accessErrors = checkAccess(*program); !accessErrors.empty()) {
+            for (const auto& err : accessErrors) {
+                std::cerr << "error[semantic/access]: " << err.message << "\n";
+                if (err.line > 0) std::cerr << "  --> " << (err.file.empty() ? inputFile : err.file) << ":" << err.line << ":" << err.column << "\n";
+                std::cerr << "  help: " << err.help << "\n";
+            }
+            pauseIfNeeded();
+            return 1;
+        }
         // Turn closures into ordinary classes before any checker runs, since EscapeHatchChecker rejects
         // a raw closure expression as unknown.
         desugarClosures(*program);

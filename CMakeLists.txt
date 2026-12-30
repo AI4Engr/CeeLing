@@ -55,6 +55,7 @@ set(CORE_SOURCES
     src/passes/smart_pointer_alias.cpp
     src/passes/smart_pointer_promotion.cpp
     src/passes/smart_pointer_handles.cpp
+    src/passes/access_checker.cpp
     src/passes/smart_pointer_params.cpp
     src/facts/fact_table.cpp
     src/facts/library_summary.cpp

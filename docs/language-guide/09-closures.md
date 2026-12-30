@@ -716,10 +716,12 @@ int main() {
 ```
 
 The class is named `__closure_<file>_<n>`; the field `c` is a `shared_ptr` because the object is shared (previous section), and `main` constructs the class like any other. The analysis of
-[chapters 4 to 6](04-ownership.md) then runs on this class: nothing after the rewrite knows closures exist. Two consequences follow.
+[chapters 4 to 6](04-ownership.md) then runs on this class: nothing after the rewrite knows closures exist. Three consequences follow.
 
 * **The guarantees are the ones for classes, no more and no fewer.** A captured object is an owner like a field; a closure passed to a function is an object passed to a function, so it is
   moved under the same rules (and the same use-after-move check applies); a closure cannot hold a dangling observer because no `ref` field can exist.
+* **Private members.** A closure written inside a method may use the private members of that class, through a captured object, as a C++ lambda could: the generated class is made a `friend`. A closure written
+  elsewhere has no such access. The interface's virtual method must be public.
 * **The cost is the cost of a class**: a heap object per closure and a virtual call. There is no measurement of it in this repository.
 
 `spawn(closure Job [values] () { ... })` ([chapter 10](10-threads.md)) is this same syntax with an extra check on what may be captured, and is explained there.

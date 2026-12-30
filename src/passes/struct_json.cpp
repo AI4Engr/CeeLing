@@ -161,6 +161,13 @@ private:
             if (ctor != nullptr && ctor->parameters.empty()) info.optional = true;
         }
         if (!info.optional) checkConstructor(info);
+        for (const auto& member : cls->members) {
+            // the decoder is a function outside the struct: it fills optional fields one by one
+            if (info.optional && member->access != Access::Public && dynamic_cast<const MethodDeclaration*>(member.get()) == nullptr) {
+                fail("struct-json-private", "struct `" + name + "` has a private or protected field or constructor",
+                     "a decoder for a struct with a no-argument constructor assigns the fields from outside: make them public, or give the struct only a constructor that takes all fields");
+            }
+        }
         return infos_[name] = info;
     }
 

@@ -1,0 +1,25 @@
+//@ expect: reject
+//@ reason: the C++ rule: a derived class reaches a protected member through its own objects, not through another object of the base.
+//ceeling 0.1
+#include <iostream>
+class A {
+private:
+    int secret;
+    int twice() { return secret * 2; }
+protected:
+    int half;
+public:
+    A() {
+        secret = 4;
+        half = 2;
+    }
+};
+class D : public A {
+public:
+    D() { half = 1; }
+    int look(A other) { return other.half; }
+};
+int main() {
+    D d = new D();
+    return 0;
+}

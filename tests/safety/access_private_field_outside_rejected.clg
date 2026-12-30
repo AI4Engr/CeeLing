@@ -1,0 +1,21 @@
+//@ expect: reject
+//@ reason: a private field used from a free function; the message is CeeLing's, with the .clg line.
+//ceeling 0.1
+#include <iostream>
+class A {
+private:
+    int secret;
+    int twice() { return secret * 2; }
+protected:
+    int half;
+public:
+    A() {
+        secret = 4;
+        half = 2;
+    }
+};
+int main() {
+    A a = new A();
+    std::cout << a.secret << std::endl;
+    return 0;
+}

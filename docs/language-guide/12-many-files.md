@@ -539,7 +539,8 @@ list[3] must be a number
 
 **Optional fields.** A struct with a constructor that takes **no parameters** has every field optional. The decoder starts from `new X()` and overwrites the fields the object has (a JSON `null` counts as absent), so a
 missing field keeps the value the constructor gave it; a present field must still have the right type. It is all-or-nothing per struct and implicit: giving a required-fields struct a default constructor for another
-reason makes its fields optional.
+reason makes its fields optional. The decoder is a function outside the struct and assigns these fields one by one, so such a struct may not have `private` or `protected` fields; a struct built by the
+constructor that takes all fields may.
 
 <!-- example: 12_decode_optional.clg -->
 ```cpp

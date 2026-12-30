@@ -1,5 +1,10 @@
 [
   {
+    "type": "access_specifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "argument_list",
     "named": true,
     "fields": {},
@@ -99,6 +104,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "access_specifier",
+          "named": true
+        },
         {
           "type": "constructor_declaration",
           "named": true
@@ -1298,6 +1307,14 @@
   },
   {
     "type": "override",
+    "named": false
+  },
+  {
+    "type": "private",
+    "named": false
+  },
+  {
+    "type": "protected",
     "named": false
   },
   {

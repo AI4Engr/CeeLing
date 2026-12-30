@@ -216,6 +216,10 @@ private:
     bool debugLines_ = false;
     std::string debugPath_;
     // `std::make_shared<T>(args)`, or its pooled form when --pool-shared is on.
+    // Writes `private:` etc. when `wanted` differs from the label in force.
+    static void switchAccess(std::ostringstream& out, Access& current, Access wanted);
+    // `friend` lines for the closures written inside the methods of `cls`; empty when neither it nor a base has a non-public member.
+    std::string closureFriends(const ClassDeclaration& cls) const;
     std::string sharedConstruct(const std::string& cls, const std::string& args) const;
     // `new T(...)` stored into a vector: a handle of the kind the container holds.
     std::string newElement(const NewExpression& neww, bool elementIsShared);

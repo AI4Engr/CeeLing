@@ -1,0 +1,26 @@
+//@ expect: accept
+//@ run: 40
+//@ generated: private:
+class Account {
+private:
+    int balance;
+    void check(int amount) {
+        if (amount > balance) {
+            throw "not enough money";
+        }
+    }
+public:
+    Account(int start) { balance = start; }
+    void withdraw(int amount) {
+        check(amount);
+        balance = balance - amount;
+    }
+    int left() { return balance; }
+};
+
+int main() {
+    Account a = new Account(100);
+    a.withdraw(60);
+    std::cout << a.left() << std::endl;
+    return 0;
+}

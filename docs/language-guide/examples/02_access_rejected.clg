@@ -1,0 +1,13 @@
+//@ expect: reject
+//@ error: is private and cannot be used from outside the class
+class Account {
+    int balance;
+public:
+    Account(int start) { balance = start; }
+};
+
+int main() {
+    Account a = new Account(100);
+    a.balance = 5;
+    return 0;
+}

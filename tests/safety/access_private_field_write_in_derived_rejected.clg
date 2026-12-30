@@ -1,0 +1,24 @@
+//@ expect: reject
+//@ reason: a derived class assigns a private field of its base by its bare name.
+//ceeling 0.1
+#include <iostream>
+class A {
+private:
+    int secret;
+    int twice() { return secret * 2; }
+protected:
+    int half;
+public:
+    A() {
+        secret = 4;
+        half = 2;
+    }
+};
+class D : public A {
+public:
+    D() { secret = 3; }
+};
+int main() {
+    D d = new D();
+    return 0;
+}

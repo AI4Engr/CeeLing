@@ -49,7 +49,8 @@ This is the strongest form of refusal, and the cheapest. `delete`, `union`, a `r
 
 ### 3. Rewrite before any check
 
-Three passes change the tree before any safety check looks at it, so that the checks see ordinary code.
+Three passes change the tree before any safety check looks at it, so that the checks see ordinary code. (One check runs among them: `private` and `protected`, before closures are rewritten, because a closure
+has the access of the class it is written in.)
 
 * **Struct decoders.** A call `decodePoint(item)` for a `struct Point` the file declares makes the compiler write the decoder as CeeLing source and parse it. If the library it needs is not visible,
   the error appears here:

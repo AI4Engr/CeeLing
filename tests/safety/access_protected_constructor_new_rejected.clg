@@ -1,0 +1,11 @@
+//@ expect: reject
+//@ reason: a class with a protected constructor is only a base.
+//ceeling 0.1
+class A {
+protected:
+    A() { }
+};
+int main() {
+    A a = new A();
+    return 0;
+}

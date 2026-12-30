@@ -102,6 +102,25 @@ std::string AstEmitter::selfOwningDestructorBody(const ClassDeclaration& cls,
     return b.str();
 }
 
+void AstEmitter::switchAccess(std::ostringstream& out, Access& current, Access wanted) {
+    if (current == wanted) return;
+    current = wanted;
+    out << (wanted == Access::Private ? "private:\n" : wanted == Access::Protected ? "protected:\n" : "public:\n");
+}
+
+std::string AstEmitter::closureFriends(const ClassDeclaration& cls) const {
+    bool restricted = false;
+    for (auto it = classByName_.find(cls.name); it != classByName_.end() && !restricted; it = classByName_.find(it->second->baseClass)) {
+        for (const auto& member : it->second->members) restricted |= member->access != Access::Public;
+    }
+    std::string friends;
+    if (!restricted || !cls.namespaceName.empty()) return friends;
+    for (const auto& [name, other] : classByName_) {
+        if (other->closureOfClass == cls.name) friends += indentStr(1) + "friend class " + name + ";\n";
+    }
+    return friends;
+}
+
 void AstEmitter::emitClass(const ClassDeclaration& cls, std::ostringstream& out) {
     const std::string guard = perClassGuardName(cls.name);
     out << "#ifndef " << guard << "\n#define " << guard << "\n";
@@ -140,7 +159,12 @@ void AstEmitter::emitClass(const ClassDeclaration& cls, std::ostringstream& out)
     std::vector<const MethodDeclaration*> outOfLineMethods;
     std::vector<const MethodDeclaration*> specializations;
 
+    out << closureFriends(cls);
+    Access access = Access::Public;
     for (const auto& member : cls.members) {
+        // (a specialization is not written inside the class)
+        auto asMethod = dynamic_cast<const MethodDeclaration*>(member.get());
+        if (asMethod == nullptr || asMethod->specializationArg.empty()) switchAccess(out, access, member->access);
         if (auto var = dynamic_cast<const VariableDeclaration*>(member.get())) {
             // Member field: a value-type class stays unwrapped, other object types become smart pointers.
             if (isValueType(var->type)) {
@@ -188,6 +212,7 @@ void AstEmitter::emitClass(const ClassDeclaration& cls, std::ostringstream& out)
         }
     }
     const std::vector<std::string> selfOwning = selfOwningFields(cls);
+    if (!selfOwning.empty()) switchAccess(out, access, Access::Public);
     if (!selfOwning.empty()) out << indentStr(1) << "~" << cls.name << "();\n";
     out << "};\n#endif // " << guard << "\n\n";
 
@@ -250,7 +275,12 @@ void AstEmitter::emitClassHeader(const ClassDeclaration& cls, std::ostringstream
     // Specializations are declared here without a body; the one definition lives in the paired .cpp.
     std::vector<const MethodDeclaration*> specializations;
 
+    out << closureFriends(cls);
+    Access access = Access::Public;
     for (const auto& member : cls.members) {
+        // (a specialization is not written inside the class)
+        auto asMethod = dynamic_cast<const MethodDeclaration*>(member.get());
+        if (asMethod == nullptr || asMethod->specializationArg.empty()) switchAccess(out, access, member->access);
         if (auto var = dynamic_cast<const VariableDeclaration*>(member.get())) {
             if (isValueType(var->type)) {
                 out << indentStr(1) << var->type << " " << var->identifier << ";\n";
@@ -288,7 +318,9 @@ void AstEmitter::emitClassHeader(const ClassDeclaration& cls, std::ostringstream
             out << indentStr(1) << sig << ";\n";
         }
     }
-    if (!selfOwningFields(cls).empty()) out << indentStr(1) << "~" << cls.name << "();\n";
+    const bool ownsItself = !selfOwningFields(cls).empty();
+    if (ownsItself) switchAccess(out, access, Access::Public);
+    if (ownsItself) out << indentStr(1) << "~" << cls.name << "();\n";
     out << "};\n#endif // " << guard << "\n\n";
 
     for (const auto* method : specializations) {

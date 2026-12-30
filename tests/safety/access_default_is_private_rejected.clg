@@ -1,0 +1,12 @@
+//@ expect: reject
+//@ reason: members of a `class` before the first label are private, as in C++ (a `struct`'s are public).
+//ceeling 0.1
+class A {
+    int s;
+public:
+    A() { s = 3; }
+};
+int main() {
+    A a = new A();
+    return a.s;
+}

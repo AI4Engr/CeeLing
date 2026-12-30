@@ -1093,6 +1093,7 @@ StatementPtr ASTBuilder::buildClassDeclaration(TSNode node, const std::string& s
     // The base name, if any, is the second `identifier` child.
     std::string baseClass;
     std::vector<StatementPtr> members;
+    Access access = isValueType ? Access::Public : Access::Private;     // before the first label, as in C++
 
     uint32_t childCount = ts_node_child_count(node);
     bool sawClassName = false;
@@ -1108,11 +1109,15 @@ StatementPtr ASTBuilder::buildClassDeclaration(TSNode node, const std::string& s
             } else if (baseClass.empty()) {
                 baseClass = getNodeText(child, source);
             }
+        } else if (strcmp(childType, "access_specifier") == 0) {
+            const std::string label = getNodeText(ts_node_child(child, 0), source);
+            access = label == "public" ? Access::Public : label == "protected" ? Access::Protected : Access::Private;
         } else if (strcmp(childType, "member_variable_declaration") == 0 ||
             strcmp(childType, "constructor_declaration") == 0 ||
             strcmp(childType, "method_declaration") == 0) {
             auto member = buildStatement(child, source);
             if (member) {
+                member->access = access;
                 members.push_back(std::move(member));
             } else {
                 rejectUnbuildableChild(child, source);

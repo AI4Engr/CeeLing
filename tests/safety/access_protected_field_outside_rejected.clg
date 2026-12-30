@@ -1,0 +1,21 @@
+//@ expect: reject
+//@ reason: a protected field used from outside the class hierarchy.
+//ceeling 0.1
+#include <iostream>
+class A {
+private:
+    int secret;
+    int twice() { return secret * 2; }
+protected:
+    int half;
+public:
+    A() {
+        secret = 4;
+        half = 2;
+    }
+};
+int main() {
+    A a = new A();
+    std::cout << a.half << std::endl;
+    return 0;
+}

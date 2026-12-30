@@ -1,0 +1,105 @@
+//@ expect: accept
+//@ run: 31 22 16 34 5
+//@ reason: `private:` / `protected:` where they allow access: a class uses its own private members, also on ANOTHER object of the class (`o.k`) and on a vector
+//@ reason: element; a derived class uses protected members of its base through its own objects; a closure written inside a method has the access of that class (the
+//@ reason: generated class is a friend); a struct may mix labels, and its members before the first label are public. A self-owning class (N) gets a generated
+//@ reason: destructor, which must stay public. Must be RUN: g++ enforces the same labels.
+//ceeling 0.1
+#include <iostream>
+class N {
+    int k;
+    N next;
+    int own() { return k; }
+public:
+    N(int a) { k = a; }
+    void link(N n) { next = n; }
+    int sum() {
+        if (next == nullptr) {
+            return own();
+        }
+        return k + next.sum();
+    }
+    int peek(N o) { return o.k; }
+private:
+    N unused;
+};
+class B {
+private:
+    int p;
+    int r() { return p; }
+protected:
+    int q;
+    B() {
+        p = 1;
+        q = 2;
+    }
+public:
+    int s() { return r() + q; }
+};
+class D : public B {
+public:
+    D() { q = 5; }
+    int g(D o) { return q + this.q + o.q + s() + 1; }
+};
+class Fn {
+public:
+    virtual int call(int x) { return x; }
+};
+class A {
+private:
+    int secret;
+    int inc() {
+        secret = secret + 1;
+        return secret;
+    }
+public:
+    A() { secret = 4; }
+    Fn make(A me) {
+        return closure Fn [me] (int x) {
+            me.secret = me.secret + 1;
+            return me.inc() + x;
+        };
+    }
+};
+struct P {
+    int x;
+private:
+    int y;
+public:
+    P(int a) {
+        x = a;
+        y = a + 1;
+    }
+    int gy() { return y; }
+};
+class Bag {
+private:
+    std::vector<Bag> kids;
+    int v;
+public:
+    Bag(int x) { v = x; }
+    void add(Bag k) { kids.push_back(k); }
+    int total() {
+        int s = v;
+        for (Bag k : kids) {
+            s = s + k.v;
+        }
+        return s + kids[0].v;
+    }
+};
+int main() {
+    N a = new N(1);
+    a.link(new N(2));
+    std::cout << a.sum() << a.peek(a) << " ";
+    D d = new D();
+    std::cout << d.g(d) << " ";
+    A c = new A();
+    Fn f = c.make(c);
+    std::cout << f.call(10) << " ";
+    P p = new P(3);
+    std::cout << p.x << p.gy() << " ";
+    Bag b = new Bag(1);
+    b.add(new Bag(2));
+    std::cout << b.total() << std::endl;
+    return 0;
+}

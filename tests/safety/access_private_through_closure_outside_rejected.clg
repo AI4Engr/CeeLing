@@ -1,0 +1,25 @@
+//@ expect: reject
+//@ reason: a closure written OUTSIDE the class has no special access.
+//ceeling 0.1
+#include <iostream>
+class A {
+private:
+    int secret;
+    int twice() { return secret * 2; }
+protected:
+    int half;
+public:
+    A() {
+        secret = 4;
+        half = 2;
+    }
+};
+class Fn {
+public:
+    virtual int call(int x) { return x; }
+};
+int main() {
+    A a = new A();
+    Fn f = closure Fn [a] (int x) { return a.secret + x; };
+    return f.call(1);
+}

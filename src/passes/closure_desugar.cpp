@@ -77,6 +77,11 @@ const MethodDeclaration* findSoleVirtualMethod(const ClassDeclaration& iface,
                "a closure's interface must declare EXACTLY ONE virtual method, so "
                "there is a single unambiguous method for the closure body to override");
     }
+    if (found->access != Access::Public) {
+        reject("closure-interface-shape", &closure,
+               "the virtual method `" + iface.name + "::" + found->name + "` of the closure's interface is not public",
+               "whoever holds the closure calls it through that method: move it below a `public:` label");
+    }
     return found;
 }
 
@@ -106,6 +111,7 @@ void checkSignatureMatches(const ClosureExpression& closure, const MethodDeclara
 std::map<std::string, int> g_closureCounters;
 std::string g_currentOrigin;
 bool g_currentIsExternal = false;
+std::string g_currentClass;      // the class whose methods are being walked, "" elsewhere
 
 std::string originStem(const std::string& path) {
     size_t slash = path.find_last_of("/\\");
@@ -379,6 +385,7 @@ DesugarResult desugarOne(ClosureExpression& closure, const ScopeStack& scope,
     auto closureClass = std::make_unique<ClassDeclaration>(closureClassName, std::move(members));
     closureClass->baseClass = closure.interfaceName;
     closureClass->isSpawnJob = isSpawn && !isHandler;
+    closureClass->closureOfClass = g_currentClass;
     closureClass->isExternalDeclaration = g_currentIsExternal;
     closureClass->originFile = g_currentOrigin;
     closureClass->loc = closure.loc;
@@ -586,8 +593,10 @@ void desugarClosures(Program& program) {
         scope.push();
         g_currentOrigin = topLevel->originFile;
         g_currentIsExternal = topLevel->isExternalDeclaration;
+        g_currentClass.clear();
 
         if (auto cls = dynamic_cast<ClassDeclaration*>(topLevel.get())) {
+            g_currentClass = cls->name;
             // Fields are in scope by bare name for every method and constructor body.
             for (const auto& member : cls->members) {
                 if (auto field = dynamic_cast<const VariableDeclaration*>(member.get())) {
