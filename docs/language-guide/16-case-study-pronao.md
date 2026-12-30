@@ -19,14 +19,14 @@ The sizes, measured by the project's own scripts on the code as it stands (the g
 <!-- command: 16_pronao_stats.py -->
 ```
 $ scripts/ceeling_stats.sh <work directory>
-CeeLing source (src/*.clg): 7038 lines of code (comments and blank lines left out)
+CeeLing source (src/*.clg): 7096 lines of code (comments and blank lines left out)
   ext_fn declarations (the trusted native surface): 73 different functions (95 declaration lines: a function used by several files is declared in each)
   closures: 51 (spawn jobs among them: 8)
   manual-memory words in the source (delete, .get(), reinterpret, std::move, unique_ptr, shared_ptr, weak_ptr): 0
 Generated C++ from those files (<work directory>):
-  std::unique_ptr: 81   std::shared_ptr: 605   std::weak_ptr: 0   std::move: 73
-  bounds checks inserted (cling::at): 550
-  null checks inserted (cling::nn):   633
+  std::unique_ptr: 81   std::shared_ptr: 606   std::weak_ptr: 0   std::move: 73
+  bounds checks inserted (cling::at): 560
+  null checks inserted (cling::nn):   645
 $ scripts/shim_lines.sh
 win    2804 lines of code (1146 shared + 1658 in win/); 3266 physical lines  OVER THE LIMIT of 1000
 posix  3197 lines of code (1146 shared + 2051 in posix/); 3753 physical lines  OVER THE LIMIT of 1000
@@ -282,9 +282,10 @@ The table is produced by `16_pronao_pointers.py`, which does what `pronao/script
 | settings | SettingsStore | result of `valueItem()` (Item) | shared_ptr | pattern: returns the local `Item made = createNumber(numbers[i])` |
 | http | (free functions) | results of 1 free function (Item): `httpResponseHeaderObject` | shared_ptr | none: not printed, no pattern found |
 | placement | WindowMemory | field `gate` (FileGate) | unique_ptr | default: no rule made it shared |
-| dispatch | Dispatcher | elements of `asyncHandlers` (AsyncCommand) | shared_ptr | pattern: dispatch.clg:385 `AsyncCommand starter = asyncHandlers[asyncIndex];` |
-| dispatch | Dispatcher | elements of `handlers` (Command) | shared_ptr | pattern: dispatch.clg:409 `Command handler = handlers[index];` |
+| dispatch | Dispatcher | elements of `asyncHandlers` (AsyncCommand) | shared_ptr | pattern: dispatch.clg:386 `AsyncCommand starter = asyncHandlers[asyncIndex];` |
+| dispatch | Dispatcher | elements of `handlers` (Command) | shared_ptr | pattern: dispatch.clg:410 `Command handler = handlers[index];` |
 | dispatch | Dispatcher | field `caller` (CallContext) | shared_ptr | demand: another module needs it shared; compiler: passed to a parameter that is stored into an already-shared field |
+| dispatch | Dispatcher | field `files` (FileGate) | shared_ptr | demand: another module needs it shared; compiler: passed to a parameter that is stored into an already-shared field |
 | dispatch | Dispatcher | field `rules` (CommandRules) | shared_ptr | demand: another module needs it shared; compiler: field is populated from a stored constructor parameter, matching the SHARED default a fresh inline-constructed argument already gets |
 | dispatch | Dispatcher | results of 1 method (Reply): `handle` | unique_ptr | default: no rule made it shared |
 | fscommands | (free functions) | results of 1 free function (Item): `entryItem` | shared_ptr | none: not printed, no pattern found |
@@ -305,26 +306,26 @@ The table is produced by `16_pronao_pointers.py`, which does what `pronao/script
 | theme | ThemeState | field `book` (WindowBook) | shared_ptr | pattern: assigned from a variable: theme.clg:59 `book = windows;` |
 | theme | ThemeState | result of `stateItem()` (Item) | shared_ptr | pattern: returns the local `Item e = createObject()` |
 | drops | DropRules | field `gate` (FileGate) | shared_ptr | pattern: assigned from a variable: drops.clg:33 `gate = files;` |
-| app | App | elements of `trayMenus` (Menu) | shared_ptr | pattern: app.clg:1351 `Menu tm = trayMenus[ti];` |
+| app | App | elements of `trayMenus` (Menu) | shared_ptr | pattern: app.clg:1363 `Menu tm = trayMenus[ti];` |
 | app | App | field `dispatcher` (Dispatcher) | unique_ptr | default: no rule made it shared |
 | app | App | field `drops` (DropRules) | unique_ptr | default: no rule made it shared |
-| app | App | field `gate` (FileGate) | shared_ptr | pattern: copied into a local: app.clg:265 `FileGate files = gate;` |
-| app | App | field `httpRules` (HttpRules) | shared_ptr | pattern: copied into a local: app.clg:679 `HttpRules rules = httpRules;` |
+| app | App | field `gate` (FileGate) | shared_ptr | pattern: copied into a local: app.clg:266 `FileGate files = gate;` |
+| app | App | field `httpRules` (HttpRules) | shared_ptr | pattern: copied into a local: app.clg:689 `HttpRules rules = httpRules;` |
 | app | App | field `laters` (LaterBook) | unique_ptr | default: no rule made it shared |
-| app | App | field `links` (LinkRules) | shared_ptr | pattern: copied into a local: app.clg:264 `LinkRules rules = links;` |
-| app | App | field `memory` (WindowMemory) | shared_ptr | pattern: copied into a local: app.clg:1144 `WindowMemory mem = memory;` |
-| app | App | field `menuHandler` (MenuAction) | shared_ptr | pattern: copied into a local: app.clg:1357 `MenuAction trayItem = menuHandler;` |
-| app | App | field `notifier` (Notifier) | shared_ptr | pattern: copied into a local: app.clg:1462 `Notifier shared = notifier;` |
-| app | App | field `notifyHandler` (NotificationAction) | shared_ptr | pattern: copied into a local: app.clg:1480 `NotificationAction handler = notifyHandler;` |
-| app | App | field `popups` (PopupBook) | shared_ptr | pattern: copied into a local: app.clg:1393 `PopupBook book = popups;` |
-| app | App | field `programs` (ProgramRegistry) | shared_ptr | pattern: copied into a local: app.clg:561 `ProgramRegistry registry = programs;` |
+| app | App | field `links` (LinkRules) | shared_ptr | pattern: copied into a local: app.clg:265 `LinkRules rules = links;` |
+| app | App | field `memory` (WindowMemory) | shared_ptr | pattern: copied into a local: app.clg:1156 `WindowMemory mem = memory;` |
+| app | App | field `menuHandler` (MenuAction) | shared_ptr | pattern: copied into a local: app.clg:1369 `MenuAction trayItem = menuHandler;` |
+| app | App | field `notifier` (Notifier) | shared_ptr | pattern: copied into a local: app.clg:1474 `Notifier shared = notifier;` |
+| app | App | field `notifyHandler` (NotificationAction) | shared_ptr | pattern: copied into a local: app.clg:1492 `NotificationAction handler = notifyHandler;` |
+| app | App | field `popups` (PopupBook) | shared_ptr | pattern: copied into a local: app.clg:1405 `PopupBook book = popups;` |
+| app | App | field `programs` (ProgramRegistry) | shared_ptr | pattern: copied into a local: app.clg:571 `ProgramRegistry registry = programs;` |
 | app | App | field `pumps` (PumpBook) | unique_ptr | default: no rule made it shared |
-| app | App | field `settings` (SettingsStore) | shared_ptr | pattern: copied into a local: app.clg:186 `SettingsStore settings = this.settings;` |
-| app | App | field `theme` (ThemeState) | shared_ptr | pattern: copied into a local: app.clg:318 `ThemeState state = theme;` |
-| app | App | field `trayHandler` (TrayAction) | shared_ptr | pattern: copied into a local: app.clg:1830 `TrayAction clicked = trayHandler;` |
-| app | App | field `watches` (Watches) | shared_ptr | pattern: assigned from a variable: app.clg:1296 `watches = w.watches;` |
-| app | App | field `window` (WindowState) | shared_ptr | pattern: assigned from a variable: app.clg:1295 `window = w.state;` |
-| app | App | field `windows` (WindowBook) | shared_ptr | pattern: copied into a local: app.clg:199 `WindowBook book = windows;` |
+| app | App | field `settings` (SettingsStore) | shared_ptr | pattern: copied into a local: app.clg:187 `SettingsStore settings = this.settings;` |
+| app | App | field `theme` (ThemeState) | shared_ptr | pattern: copied into a local: app.clg:319 `ThemeState state = theme;` |
+| app | App | field `trayHandler` (TrayAction) | shared_ptr | pattern: copied into a local: app.clg:1842 `TrayAction clicked = trayHandler;` |
+| app | App | field `watches` (Watches) | shared_ptr | pattern: assigned from a variable: app.clg:1308 `watches = w.watches;` |
+| app | App | field `window` (WindowState) | shared_ptr | pattern: assigned from a variable: app.clg:1307 `window = w.state;` |
+| app | App | field `windows` (WindowBook) | shared_ptr | pattern: copied into a local: app.clg:200 `WindowBook book = windows;` |
 | app | (closures) | captured `book` (PopupBook) in 1 closure: `menu.popup` | shared_ptr | pattern: a captured object is copied into the closure, and the capturing code keeps its own handle (two owners) |
 | app | (closures) | captured `book` (WindowBook) in 11 closures: `fs.unwatch`, `fs.watch`, `settings.set`, ... | shared_ptr | pattern: a captured object is copied into the closure, and the capturing code keeps its own handle (two owners) |
 | app | (closures) | captured `caller` (CallContext) in 1 closure: `notification.show` | shared_ptr | pattern: a captured object is copied into the closure, and the capturing code keeps its own handle (two owners) |
@@ -346,16 +347,16 @@ The table is produced by `16_pronao_pointers.py`, which does what `pronao/script
 | cjson_parse | (free functions) | results of 4 free functions (Item): `parse`, `parseWithLength`, `parseWithLengthOpts`, ... | shared_ptr | none: not printed, no pattern found |
 | cjson_print | (free functions) | results of 3 free functions (Printed): `printBuffered`, `printPreallocated`, `printToString` | unique_ptr | default: no rule made it shared |
 
-Members that are unique when their module is compiled alone and shared once the demands of the other modules are read: 4 (Dispatcher.caller, Dispatcher.rules, Window.state, Window.watches).
+Members that are unique when their module is compiled alone and shared once the demands of the other modules are read: 5 (Dispatcher.caller, Dispatcher.files, Dispatcher.rules, Window.state, Window.watches).
 
 Declarations behind the table (a row for methods, free functions or captures can stand for several):
                                                   unique shared   weak
-  pronao       fields and container elements           6     33      0
+  pronao       fields and container elements           6     34      0
   pronao       results of methods                     12      6      0
   pronao       results of free functions               1      4      0
   pronao       objects captured by closures            0     52      0
   pronao       results of closure methods              0     33      0
-  pronao       all declarations                       19    128      0
+  pronao       all declarations                       19    129      0
   cjson-cling  fields and container elements           0      3      1
   cjson-cling  results of methods                      0      0      0
   cjson-cling  results of free functions               6     40      0
@@ -367,17 +368,17 @@ Pronao declares 37 classes and 11 structs. A struct is stored by value, so it ha
 
 Every pointer token in the generated .cpp files of the 20 Pronao modules (the count of scripts/ceeling_stats.sh), by where it stands:
                                                    unique shared   weak
-  field or container element in a class body            6     33      0
+  field or container element in a class body            6     34      0
   captured object in a closure class                    0     52      0
   result type (declaration or definition)              25     82      0
   parameter type (declaration or definition)            0    270      0
   inside a function body                               50    168      0
-  all                                                  81    605      0
+  all                                                  81    606      0
 Parameters are not listed in the table: a parameter of class type follows the kind of its class where it is declared.
 
 How the two counts meet (Pronao modules only; each class is written into its own .cpp as well as its .h, and a method result appears in the class and in the definition):
   unique  fields, elements and captures: table   6, .cpp   6   results: 2 x (methods + closure methods) + free functions =  25, .cpp  25   agree
-  shared  fields, elements and captures: table  85, .cpp  85   results: 2 x (methods + closure methods) + free functions =  82, .cpp  82   agree
+  shared  fields, elements and captures: table  86, .cpp  86   results: 2 x (methods + closure methods) + free functions =  82, .cpp  82   agree
   weak    fields, elements and captures: table   0, .cpp   0   results: 2 x (methods + closure methods) + free functions =   0, .cpp   0   agree
 ```
 
@@ -663,6 +664,7 @@ Pronao's own classes have no back pointer, by design. The one reference cycle th
 ```
     CommandRules rules;
     CallContext caller;
+    FileGate files;                    // the file policy: told which window is calling, so a grant is only seen by the window that got it
 
     Dispatcher() {
         defaultTimeoutMs = 0;
