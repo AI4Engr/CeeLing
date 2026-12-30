@@ -521,8 +521,8 @@ void walkBody(std::vector<StatementPtr>& body, ScopeStack& scope,
         if (auto decl = dynamic_cast<VariableDeclaration*>(stmt.get())) {
             rewriteExpr(decl->expression, scope, classesByName, pendingClasses);
             scope.declare(decl->identifier, decl->type, decl->isObserver);
-        } else if (auto cdecl = dynamic_cast<ContainerDeclaration*>(stmt.get())) {
-            scope.declare(cdecl->identifier, cdecl->type, false);
+        } else if (auto containerDecl = dynamic_cast<ContainerDeclaration*>(stmt.get())) {
+            scope.declare(containerDecl->identifier, containerDecl->type, false);
         } else if (auto assign = dynamic_cast<AssignmentStatement*>(stmt.get())) {
             rewriteExpr(assign->expression, scope, classesByName, pendingClasses);
             rewriteExpr(assign->target, scope, classesByName, pendingClasses);

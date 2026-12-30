@@ -1811,11 +1811,11 @@ void DanglingChecker::processStatement(const Statement* stmt) {
         applyCallArgMoves(whiles->condition.get());      // processLoop re-checks it for later iterations
         // The body runs zero or more times; see processLoop.
         processLoop(whiles->condition.get(), nullptr, whiles->body);
-    } else if (auto cdecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
+    } else if (auto containerDecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
         // `std::vector<T> v;` has no initializer: a fresh owner, nothing to check or move.
-        objectLocals_.insert(cdecl->identifier);
-        movedFrom_.erase(cdecl->identifier);
-        localType_[cdecl->identifier] = cdecl->type;
+        objectLocals_.insert(containerDecl->identifier);
+        movedFrom_.erase(containerDecl->identifier);
+        localType_[containerDecl->identifier] = containerDecl->type;
     } else if (auto fors = dynamic_cast<const ForStatement*>(stmt)) {
         checkExpressionUses(fors->container.get());
         applyCallArgMoves(fors->container.get());

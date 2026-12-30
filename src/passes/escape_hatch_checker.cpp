@@ -790,9 +790,9 @@ void EscapeHatchChecker::checkStatement(const Statement* stmt) {
         rejectThisEscapeInConstructor(decl->expression.get(), stmt);
         checkExpression(decl->expression.get());
         localType_[decl->identifier] = decl->type;
-    } else if (auto cdecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
-        requireKnownType(cdecl->type, "variable `" + cdecl->identifier + "`", stmt->loc.line, stmt->loc.column);
-        localType_[cdecl->identifier] = cdecl->type;
+    } else if (auto containerDecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
+        requireKnownType(containerDecl->type, "variable `" + containerDecl->identifier + "`", stmt->loc.line, stmt->loc.column);
+        localType_[containerDecl->identifier] = containerDecl->type;
     } else if (auto assign = dynamic_cast<const AssignmentStatement*>(stmt)) {
         rejectThisEscapeInConstructor(assign->expression.get(), stmt);
         checkExpression(assign->expression.get());

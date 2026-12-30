@@ -80,7 +80,7 @@ std::string AstEmitter::emit(const Program& program) {
         if (!debugLines_) return helper;
         const std::string marker = "\ninline ";
         for (size_t at = helper.find(marker); at != std::string::npos; at = helper.find(marker, at + 1)) {
-            helper.insert(at + 1, "__attribute__((always_inline, artificial)) ");
+            helper.insert(at + 1, "[[gnu::always_inline, gnu::artificial]] ");
             at += 40;
         }
         return helper;

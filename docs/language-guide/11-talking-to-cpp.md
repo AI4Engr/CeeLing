@@ -508,6 +508,28 @@ The build is `cling 11_lib_account.clg --cpp 11_lib_account.cpp`, `cling 11_lib_
 class's constructors and methods keep CeeLing's conventions (an object parameter is moved in, there are no reference parameters), which can feel odd from C++; and the output is a snapshot, so do not edit it by
 hand: the claim belongs to the `.clg` plus the compiler, not to the `.cpp`. More than one `.clg` file is [chapter 12](12-many-files.md).
 
+### Which C++ compiler
+
+The output is meant for any C++17 compiler. g++ is the one every test uses; MSVC (Visual Studio 2022, toolset 14.44, x64) was tried by hand on 2026-12-29:
+
+```
+cling app.clg --cpp app.cpp
+cl /std:c++17 /EHsc /utf-8 /O2 app.cpp
+```
+
+`/EHsc` is needed for exceptions and `/utf-8` for text that is not ASCII (without it MSVC reads the file in the system's code page). What was built and run:
+
+| | Result with MSVC |
+|---|---|
+| The CeeLing compiler itself | builds; for each of the 438 fixtures of that day it wrote the same C++, or the same error, as the g++ build |
+| The 230 accepted fixtures | all compile; 8 of them need a hand-written `ext_fn` body to link; the others run, and every asserted output is the same |
+| The same with `-g`, and 60 of them with `--pool-shared` | compile |
+| zlib-cling | the generated C++ compiles as it is. The hand-written shim uses g++ builtins (`__builtin_ctzll`, `__attribute__((target))`) and needed a small header with the MSVC names. The compressed output is then byte-identical for 15 files (12 of the Silesia corpus, 3 synthetic), and each decompresses correctly. Best of 7 runs on 8 of the files, against g++ `-O2 -march=x86-64-v3`: compression 7% slower, decompression 3% slower |
+| Repertory (a Windows file manager) | the 38 generated modules compile as they are and its 35 headless tests pass. The hand-written Win32 layer needed Windows headers in another order, `NOMINMAX` and `UNICODE`; then it compiled and linked. The program's window was not tested |
+
+So the generated code was not the obstacle: what had to change was C++ written by hand for g++. **Not tried:** the CTest suite with MSVC (its scripts call g++), 32-bit, clang-cl. With `-g`, MSVC warns C5030 about two g++
+attributes it ignores.
+
 ## Flags that change the output
 
 | Flag | Effect | Where shown |

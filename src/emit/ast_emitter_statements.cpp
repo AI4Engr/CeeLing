@@ -340,11 +340,11 @@ void AstEmitter::emitStatementImpl(const Statement* stmt, std::ostringstream& ou
             emitStatement(inner.get(), out, indent + 1);
         }
         out << pad << "}\n";
-    } else if (auto cdecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
+    } else if (auto containerDecl = dynamic_cast<const ContainerDeclaration*>(stmt)) {
         // `std::vector<T> v;` default-constructs empty; a container is a plain value.
-        noteVar(cdecl->identifier, VarKind::Value);
-        containerVarType_[cdecl->identifier] = cdecl->type;
-        out << pad << cppTypeFor(cdecl->type, cdecl->identifier) << " " << cdecl->identifier << ";\n";
+        noteVar(containerDecl->identifier, VarKind::Value);
+        containerVarType_[containerDecl->identifier] = containerDecl->type;
+        out << pad << cppTypeFor(containerDecl->type, containerDecl->identifier) << " " << containerDecl->identifier << ";\n";
     } else if (auto fors = dynamic_cast<const ForStatement*>(stmt)) {
         // A class instance with its own member begin()/end() is dereferenced in range-for (a smart pointer has none). A class without a
         // member begin() is iterated through free begin()/end() found by ADL, which take the smart pointer, so it is not dereferenced.

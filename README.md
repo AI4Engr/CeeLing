@@ -21,7 +21,7 @@ The contract, the table of threats and what is still open are in [guide chapter 
 
 ## Quick start
 
-Requirements: CMake 3.16+, a C++17 compiler (g++, clang++ or MinGW-w64) and Git. To run the tests you also need Python 3 and bash. No releases are published; CeeLing is built from source.
+Requirements: CMake 3.16+, a C++17 compiler (g++, clang++, MinGW-w64 or Visual Studio 2022) and Git. To run the tests you also need Python 3 and bash. No releases are published; CeeLing is built from source.
 
 **Linux / macOS**
 
@@ -39,6 +39,15 @@ git clone --recursive https://github.com/AI4Engr/CeeLing; cd CeeLing
 cmake -S . -B build -G Ninja; cmake --build build --parallel      # or -G "MinGW Makefiles"
 .\build\cling.exe examples\hello.clg --cpp hello.cpp
 g++ -std=c++17 hello.cpp -o hello; .\hello.exe
+```
+
+**Windows (Visual Studio 2022, from a Developer PowerShell)**
+
+```powershell
+git clone --recursive https://github.com/AI4Engr/CeeLing; cd CeeLing
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64; cmake --build build --config Release --parallel
+.\build\Release\cling.exe examples\hello.clg --cpp hello.cpp
+cl /std:c++17 /EHsc /utf-8 hello.cpp; .\hello.exe
 ```
 
 `examples/hello.clg`:
@@ -67,7 +76,7 @@ int main() {
 }
 ```
 
-Output: `total = 8`. Run the whole test suite with `ctest --test-dir build`. Verified: on Windows with MinGW-w64 a clean build passes all 394 safety fixtures and the guide's 565 examples; on Ubuntu 22.04 with g++ 11 a clean clone built, `hello.clg` ran and the 385 fixtures then existing passed (not repeated since). Two guide examples quote the diagnostics of g++ 16 and differ on older compilers. macOS and MSVC have not been tried.
+Output: `total = 8`. Run the whole test suite with `ctest --test-dir build`. Verified: on Windows with MinGW-w64 a clean build passes all 439 safety fixtures; on Ubuntu 22.04 with g++ 11 a clean clone built, `hello.clg` ran and the 385 fixtures then existing passed (not repeated since). Two guide examples quote the diagnostics of g++ 16 and differ on older compilers. With MSVC (Visual Studio 2022) the compiler builds and the fixtures' C++ compiles and runs with the same output; the test suite itself needs g++ (details: [guide chapter 11](docs/language-guide/11-talking-to-cpp.md)). macOS has not been tried.
 
 ## What the compiler rejects
 

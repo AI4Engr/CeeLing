@@ -261,7 +261,7 @@ int main() {
 cling: index out of bounds at line 6 (index 4, size 1)
 ```
 
-The exit status is 3 with the MinGW runtime used for this guide; it is whatever `abort()` gives on your platform (a `SIGABRT` kill on Linux).
+The exit status is 3 with the MinGW runtime used for this guide; it is whatever `abort()` gives on your platform (a `SIGABRT` kill on Linux, `0xC0000409` for a program built with MSVC).
 
 ### A map is not a vector
 

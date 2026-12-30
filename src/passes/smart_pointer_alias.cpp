@@ -872,8 +872,8 @@ void flattenBody(const std::vector<StatementPtr>& body, std::vector<FlatStmt>& o
             collectIdentifierNames(decl->expression.get(), fs.used);
             fs.declared = decl->identifier;
             out.push_back(fs);
-        } else if (auto cdecl = dynamic_cast<const ContainerDeclaration*>(st)) {
-            fs.declared = cdecl->identifier;
+        } else if (auto containerDecl = dynamic_cast<const ContainerDeclaration*>(st)) {
+            fs.declared = containerDecl->identifier;
             out.push_back(fs);
         } else if (auto asg = dynamic_cast<const AssignmentStatement*>(st)) {
             collectIdentifierNames(asg->expression.get(), fs.used);
