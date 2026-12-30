@@ -1,0 +1,8 @@
+//@ expect: accept
+//@ run: ABC 3
+//@ generated: "\x41" "BC"
+int main() {
+    string s = "\x41BC";
+    std::cout << s << " " << s.length() << std::endl;
+    return 0;
+}

@@ -613,12 +613,28 @@ void checkLiteralEscapes(const std::string& text, bool isString, TSNode node, co
     }
 }
 
+// A C++ hex escape has no length limit: "\x41BC" would be one (out of range) character. The literal is split where a hex digit follows the two of the escape:
+// "\x41" "BC".
+std::string endHexEscapes(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i < text.size(); ++i) {
+        out += text[i];
+        if (text[i] != '\\') continue;
+        out += text[++i];
+        if (text[i] != 'x') continue;
+        out += text[++i];
+        out += text[++i];
+        if (std::isxdigit(static_cast<unsigned char>(text[i + 1])) != 0) out += "\" \"";
+    }
+    return out;
+}
+
 } // namespace
 
 ExpressionPtr ASTBuilder::buildStringLiteral(TSNode node, const std::string& source) {
     std::string text = getNodeText(node, source);
     checkLiteralEscapes(text, /*isString=*/true, node, source);
-    return std::make_unique<StringLiteral>(text);
+    return std::make_unique<StringLiteral>(endHexEscapes(text));
 }
 
 ExpressionPtr ASTBuilder::buildCharLiteral(TSNode node, const std::string& source) {

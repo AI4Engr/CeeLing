@@ -352,6 +352,20 @@ int main() {
 say "hi" 8 3 AB "
 ```
 
+What follows the two digits is ordinary text. In C++ it is not: `"\x41BC"` is one hex escape with four digits, too large for a `char` (g++ warns and keeps one byte, MSVC refuses it). CeeLing splits the literal:
+
+<!-- example: 03_escape_hex_then_letter.clg -->
+```cpp
+int main() {
+    string s = "\x41BC";
+    std::cout << s << " " << s.length() << std::endl;
+    return 0;
+}
+```
+<!-- output: 03_escape_hex_then_letter.clg -->
+```
+ABC 3
+```
 <!-- example: 03_escape_hex.clg -->
 ```cpp
 int main() {

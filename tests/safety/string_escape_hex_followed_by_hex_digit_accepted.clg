@@ -1,0 +1,13 @@
+//@ expect: accept
+//@ run: ABC 3 \A1 4
+//@ reason: `\xHH` is exactly two digits, but a C++ hex escape takes every hex digit that follows: "\x41BC" became one out-of-range character (g++ only warns,
+//@ reason: MSVC refuses). The literal is split after the escape. The second string has an escaped backslash before an x, which is not an escape. Must be RUN.
+//ceeling 0.1
+#include <iostream>
+int main() {
+    string s = "\x41BC";
+    string t = "\\\x411";
+    string u = "\\x41";
+    std::cout << s << " " << s.length() << " " << t << " " << u.length() << std::endl;
+    return 0;
+}
