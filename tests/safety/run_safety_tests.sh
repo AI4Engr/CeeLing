@@ -69,7 +69,9 @@ if command -v "$CXX" >/dev/null 2>&1; then
 fi
 
 # Collect fixtures: the new-syntax safety suite plus any tagged legacy fixtures.
-mapfile -t FIXTURES < <(find "$SCRIPT_DIR" "$REPO_ROOT/tests" -maxdepth 1 -name '*.clg' 2>/dev/null | sort -u)
+# (a read loop, not mapfile: macOS ships bash 3.2, which has no mapfile)
+FIXTURES=()
+while IFS= read -r fx; do FIXTURES+=("$fx"); done < <(find "$SCRIPT_DIR" "$REPO_ROOT/tests" -maxdepth 1 -name '*.clg' 2>/dev/null | sort -u)
 
 # One job per fixture, run in the background, capped at $JOBS concurrent --
 # each job writes its OWN single-line verdict to $TMP_OUT/results/<name>.status
@@ -78,6 +80,12 @@ mapfile -t FIXTURES < <(find "$SCRIPT_DIR" "$REPO_ROOT/tests" -maxdepth 1 -name 
 # order afterward regardless of which job finished first.
 mkdir -p "$TMP_OUT/results"
 JOBS="${SAFETY_TEST_JOBS:-$( (command -v nproc >/dev/null 2>&1 && nproc) || echo "${NUMBER_OF_PROCESSORS:-4}")}"
+
+# run_limited SECONDS PROGRAM...: `timeout` where it exists; macOS has none, but ships perl (the alarm survives the exec and kills the program).
+run_limited() {
+    if command -v timeout >/dev/null 2>&1; then timeout "$@"
+    else perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; fi
+}
 
 run_one_fixture() {
     local fx="$1"
@@ -134,7 +142,7 @@ run_one_fixture() {
                     echo "FAIL" > "$status_file"
                     return 0
                 fi
-                got_err="$(timeout 120 "$exe" 2>&1 >/dev/null)"
+                got_err="$(run_limited 120 "$exe" 2>&1 >/dev/null)"
                 got_code=$?
                 if [ "$got_code" -eq 0 ]; then
                     printf '%-48s %-8s %s\n' "$name" "$expect" \
@@ -157,7 +165,7 @@ run_one_fixture() {
                     echo "FAIL" > "$status_file"
                     return 0
                 fi
-                got_run="$(timeout 120 "$exe" 2>/dev/null)"
+                got_run="$(run_limited 120 "$exe" 2>/dev/null)"
                 if [ "$got_run" != "$want_run" ]; then
                     printf '%-48s %-8s %s\n' "$name" "$expect" \
                         "FAIL (ran, expected '$want_run', got '$got_run')" > "$report_file"
@@ -190,7 +198,7 @@ run_one_fixture() {
         fi
     fi
 }
-export -f run_one_fixture
+export -f run_one_fixture run_limited
 export TMP_OUT CLING STRICT CXX CXX_AVAILABLE
 
 printf '%s\0' "${FIXTURES[@]}" | xargs -0 -P "$JOBS" -I{} bash -c 'run_one_fixture "$@"' _ {}

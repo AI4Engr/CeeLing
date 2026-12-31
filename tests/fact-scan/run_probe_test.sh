@@ -5,6 +5,7 @@
 #
 #   usage: run_probe_test.sh <path-to-cling> <path-to-clang++>
 set -u
+command -v python >/dev/null 2>&1 || python() { python3 "$@"; }   # macOS and many Linux systems have only python3
 CLING="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 CLANG="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"

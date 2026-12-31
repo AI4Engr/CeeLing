@@ -77,9 +77,9 @@ expect_reject $OP opaque_field_borrow_rejected.clg "which is a field" "opaque: a
 expect_reject $OP opaque_two_owners_rejected.clg "may borrow" "opaque: a result that may borrow the receiver and an argument is refused"
 expect_reject $OP opaque_retain_rejected.clg "may keep a reference" "opaque: an unlisted method handed an object may retain it, which nothing follows: refused"
 expect_reject $OP opaque_assign_borrow_rejected.clg "dangling observer" "opaque: assigning an unlisted method's result makes the target an observer"
-printf 'int main() { Grid a = new Grid(1, 1); Grid b = new Grid(1, 1); Grid c = a + b; return 0; }
+printf '#include "grid.h"
+int main() { Grid a = new Grid(1, 1); Grid b = new Grid(1, 1); Grid c = a + b; return 0; }
 ' > "$TMP/op.clg"
-sed -i '1i #include "grid.h"' "$TMP/op.clg"
 expect_reject $OP "$TMP/op.clg" "unknown operator" "opaque: operators still need an operator fact"
 out="$("$CLING" --facts $OP --report-facts opaque_ok.clg --cpp "$TMP/x.cpp" 2>&1)"
 if echo "$out" | grep -q "opaque Grid  \[grid-opaque, declared, review=hand\]"; then ok "opaque: --report-facts names the opaque class"; else bad "report lacks the opaque fact: $out"; fi

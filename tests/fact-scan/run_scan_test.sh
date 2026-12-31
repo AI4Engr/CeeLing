@@ -9,6 +9,7 @@
 # inside WSL (python3 + libclang.so; it skips itself when WSL has neither), scans of a TEMPLATE instantiation (--type) stay on the text backend, because the
 # C API cannot enumerate the members of an instantiation; and section 8 requires both backends to write the same verdicts for the same classes.
 set -u
+command -v python >/dev/null 2>&1 || python() { python3 "$@"; }   # macOS and many Linux systems have only python3
 CLING="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 CLANG="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -195,7 +196,7 @@ printf '#include "grid.h"
 int main() { Grid g = new Grid(2, 2); Grid w = g.window(1, 1); return 0; }
 ' > "$TMP/onlyopaque.clg"
 "$CLING" --strict --facts "$SC" "$TMP/onlyopaque.clg" --cpp "$TMP/s3.cpp" >/dev/null 2>&1 && ok "strict: a program that relies only on the opaque default passes (opaque only makes checking stricter)" || bad "strict: opaque-only program refused"
-cp "$SC" "$TMP/probed.clfacts"; sed -i 's/review=unreviewed/review=probed:2026-11-03/' "$TMP/probed.clfacts"
+sed 's/review=unreviewed/review=probed:2026-11-03/' "$SC" > "$TMP/probed.clfacts"
 "$CLING" --strict --facts "$TMP/probed.clfacts" ok.clg --cpp "$TMP/s4.cpp" >/dev/null 2>&1 && bad "strict: probed facts passed plain --strict" || ok "strict: probed facts do NOT satisfy plain --strict"
 "$CLING" --strict=probed --facts "$TMP/probed.clfacts" ok.clg --cpp "$TMP/s5.cpp" >/dev/null 2>&1 && ok "strict: --strict=probed accepts facts marked probed" || bad "strict: --strict=probed refused probed facts"
 cp "$SC" "$TMP/reviewed.clfacts"
